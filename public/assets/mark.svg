@@ -1,1 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill="#173b3c"/><circle cx="32" cy="32" r="27" fill="none" stroke="#d1b46b" stroke-width="1"/><path d="M32 43c-6-5-13-8-22-8V19c9 0 16 3 22 8 6-5 13-8 22-8v16c-9 0-16 3-22 8Z" fill="none" stroke="#e7d295" stroke-width="1.7" stroke-linejoin="round"/><path d="M32 27v16M16 26c5 .5 9 2 12 4m8 0c3-2 7-3.5 12-4" fill="none" stroke="#e7d295" stroke-width="1.2"/><path d="m28 14 4-5 4 5-4 5Z" fill="#d1b46b"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" role="img" aria-label="The author Imad Laabas — lake and open book monogram">
+  <rect x="1" y="1" width="70" height="70" rx="16" fill="#143b3c"/>
+  <path d="M10 32 22 17l8 10 7-6 14 14M42 30l8-10 12 15" fill="none" stroke="#e4c987" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M14 36c10 0 18 3 22 8 4-5 12-8 22-8v15c-9 0-17 4-22 8-5-4-13-8-22-8z" fill="#163e3d" stroke="#f1dfac" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M36 44v15M21 43c5 0 9 2 12 4m6 0c3-2 7-4 12-4" fill="none" stroke="#e4c987" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M49 10c8 2 12 8 12 15" fill="none" stroke="#a6c3b1" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M49 10c-4 2-5 6-3 8" fill="none" stroke="#a6c3b1" stroke-width="1.7" stroke-linecap="round"/>
+  <circle cx="46" cy="10" r="2" fill="#e4c987"/>
+  <path d="M9 62h54" stroke="#88aaa1" stroke-opacity=".65" stroke-width="1.2" stroke-linecap="round"/>
+</svg>

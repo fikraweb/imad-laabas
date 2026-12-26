@@ -10,3 +10,7 @@ Research references: Suntup Imajica edition page (https://suntup.press/imajica/)
 - Gesture-driven rotation uses composited transforms, reads the rendered angle on interruption, snaps on keyboard and switches immediately with reduced motion. Vertical touch scrolling remains available; no standalone flip/zoom buttons.
 - Exact PDF glyph outline checked visually against the front cover. No external font from the PDF is distributed.
 - Reviewed normal and signed edition cards, price and total calculation, disabled live purchase until seller configuration, admin credentials, status navigation, receipt privacy and local-only checkout. All server and browser smoke checks passed.
+
+## V4.1 client feedback
+
+The header now uses a custom lake/mountain/open-book emblem and a two-line lowercase English wordmark. FAQ and a compact tracking control are purposeful additions to the right-hand navigation. The photographed golden seal is on the actual cover, not a floating decoration; the gold cover is a perspective-corrected crop of the owner's own photo. The two editions now use their respective provided cover artwork, including the same image when a buyer switches editions in checkout. No original printed text or seal was altered. The synopsis is fully visible as regular Arabic body text beneath the heading «ملخص الرواية», without a bold spoiler heading or disclosure control.

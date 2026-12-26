@@ -1,0 +1,37 @@
+/* V4.1 — bespoke literary identity and the actual photographed collector cover. */
+.storefront-v4 .site-header{background:#f6f8f3;min-height:80px;height:auto;padding-block:.55rem;gap:1.3rem}
+.storefront-v4 .site-header .brand{gap:.8rem;direction:ltr}
+.storefront-v4 .site-header .brand img{width:49px;height:49px;border-radius:11px;box-shadow:0 4px 12px #173b3c16}
+.storefront-v4 .site-header .brand strong.site-wordmark,.storefront-v4 .footer-brand strong.site-wordmark{display:block;font-family:Georgia,'Times New Roman',serif;line-height:1.03;font-weight:700;letter-spacing:-.023em;white-space:nowrap}
+.wordmark-kicker{display:block!important;font-family:var(--body);font-size:.66rem;line-height:1.15;font-weight:400;letter-spacing:.11em;color:#55766a;text-transform:none}
+.wordmark-name{display:block!important;font-size:1.43rem;line-height:1.12;color:#173b3c}
+.storefront-v4 .footer-brand .wordmark-name{color:#f5f1e3}.storefront-v4 .footer-brand .wordmark-kicker{color:#c8d9cc}
+.storefront-v4 #main-nav{gap:clamp(.85rem,2.4vw,2.2rem)}
+.storefront-v4 #main-nav .nav-tracking{display:inline-flex;align-items:center;gap:.42rem;padding:.55rem .7rem;background:#e6ede5;border:1px solid #d2e0d3;border-radius:5px;min-height:42px;white-space:nowrap}
+.storefront-v4 #main-nav .nav-tracking svg{flex:none;color:#426a57}
+.storefront-v4 .hero{min-height:calc(100svh - 80px)}
+/* A real physical gold-seal cover is now the hero, not a detached badge. */
+.storefront-v4 .collector .edition-visual{background:radial-gradient(ellipse at 51% 44%,#d5d9bd,#8caa94 55%,#204b46 95%)}
+.storefront-v4 .collector .product-book{width:164px}
+.storefront-v4 .story.section{display:grid;grid-template-columns:minmax(250px,.68fr) minmax(0,1.32fr);gap:clamp(2rem,5vw,4.8rem);align-items:start;padding-top:clamp(3rem,5.7vw,5.3rem);padding-bottom:clamp(3rem,6vw,5.5rem)}
+.storefront-v4 .story-copy h2{font-family:var(--display);font-weight:700;font-size:clamp(2.4rem,3.6vw,3.35rem);line-height:1.2;margin:0 0 1.25rem;color:#173b3c}
+.storefront-v4 .synopsis-text{font-size:1rem;line-height:2.05;font-weight:400;max-width:73ch;color:#365955}
+.storefront-v4 .synopsis-text p{font-family:var(--body);font-weight:400;line-height:2.05;margin:0 0 1rem;color:#365955;text-wrap:pretty}
+.storefront-v4 .synopsis-text p:last-child{margin-bottom:0}
+.storefront-v4 .story .story-art{height:clamp(430px,52vw,610px);align-self:stretch;border-radius:8px;box-shadow:none}
+.storefront-v4 .story .story-art::after{display:none}
+.storefront-v4 .story .story-art img{object-position:50% 77%}
+@media(max-width:950px) and (min-width:741px){.storefront-v4 #main-nav{gap:.9rem}.storefront-v4 #main-nav a,.storefront-v4 #main-nav button{font-size:.78rem}.storefront-v4 .site-header .brand img{width:42px;height:42px}.storefront-v4 .wordmark-name{font-size:1.18rem}.storefront-v4 #main-nav .nav-tracking{padding:.45rem .5rem}}
+@media(max-width:740px){
+ .storefront-v4 .site-header{min-height:66px;padding-block:.45rem}.storefront-v4 .site-header .brand{gap:.45rem}.storefront-v4 .site-header .brand img{width:37px;height:37px;border-radius:8px}.storefront-v4 .site-header .wordmark-name{font-size:1.12rem}.storefront-v4 .site-header .wordmark-kicker{font-size:.56rem;letter-spacing:.08em}.storefront-v4 .site-header nav{top:66px}.storefront-v4 #main-nav .nav-tracking{justify-content:flex-start;padding:.55rem .7rem}.storefront-v4 .hero{min-height:calc(100svh - 66px)}
+ .storefront-v4 .story.section{grid-template-columns:1fr;gap:1.6rem;padding-top:2.6rem;padding-bottom:3rem}.storefront-v4 .story-copy{order:1}.storefront-v4 .story .story-art{order:2;height:230px;max-width:none}.storefront-v4 .story-copy h2{font-size:2.45rem}.storefront-v4 .synopsis-text{font-size:.93rem}.storefront-v4 .synopsis-text p{line-height:1.95;margin-bottom:1.05rem}.storefront-v4 .collector .product-book{width:145px}
+}
+@media(max-width:365px){.storefront-v4 .site-header .wordmark-name{font-size:1rem}.storefront-v4 .site-header .brand img{width:33px;height:33px}}
+
+/* The full synopsis is a reading column, rather than a second decorative hero. */
+.storefront-v4 .story.section{display:block;width:min(820px,89%);padding-block:clamp(3rem,6vw,5rem)}
+.storefront-v4 .story-copy h2{margin-bottom:1.3rem;font-weight:700}
+.storefront-v4 .synopsis-text{max-width:none}
+@media(min-width:741px){.storefront-v4 .hero-inner{max-width:1120px;gap:clamp(2rem,5vw,4.5rem)}.storefront-v4 .hero-copy{justify-items:center;text-align:center}.storefront-v4 .hero-actions{justify-content:center}}
+@media(min-width:741px) and (max-height:700px){.storefront-v4 .hero-copy h1.cover-title{width:min(100%,305px)}.storefront-v4 .hero{padding-block:1.25rem}.storefront-v4 .hero .byline{margin:.75rem 0 .45rem}.storefront-v4 .hero .hero-copy p{font-size:.95rem}.storefront-v4 .hero-actions{margin:.85rem 0 0}.storefront-v4 .book-main{width:min(100%,265px,calc((100svh - 155px)*.645))}}
+@media(max-width:740px){.storefront-v4 .story.section{width:90%;padding-block:2.7rem 3.3rem}.storefront-v4 .story-copy h2{margin-bottom:1.1rem}}
