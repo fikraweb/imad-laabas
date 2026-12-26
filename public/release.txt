@@ -1,2 +1,2 @@
-the author imad laabas - V5
-Lake-inspired editorial redesign, sculptural 3D book, full-screen menu and numbered editions.
+the author imad laabas - V5.1
+Reference mobile order: centered 3D book first, literary headline, full-width gold action and synopsis link.
