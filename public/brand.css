@@ -1,0 +1,70 @@
+/* V6.1 — a literary author's signature, not a generic boxed shop logo.
+   Cormorant Garamond, locally subset to wordmark characters only (SIL OFL). */
+@font-face{font-family:AuthorSerif;src:url('/assets/AuthorSerif-Regular.woff') format('woff');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:AuthorSerif;src:url('/assets/AuthorSerif-Italic.woff') format('woff');font-style:italic;font-weight:400;font-display:swap}
+:root{--signature-ink:#173d38;--signature-muted:#466358;--signature-gold:#876426;--masthead-mist:#dbe8e2}
+.author-mark{display:block;width:64px;height:56px;flex:none;color:var(--signature-gold);overflow:visible}
+.author-signature{display:flex;align-items:baseline;gap:8px;direction:ltr;white-space:nowrap;line-height:1;min-width:0}
+.author-prefix{font:400 17px/1.2 AuthorSerif,Georgia,serif;color:var(--signature-muted);letter-spacing:0}
+.author-name{font:italic 400 46px/1.05 AuthorSerif,Georgia,serif;letter-spacing:-.038em;color:inherit}
+.storefront-v6 .site-header{height:88px;padding:0 max(4.5%,calc((100% - 1300px)/2));grid-template-columns:auto minmax(0,1fr);grid-template-areas:"menu brand";gap:2rem;background:var(--masthead-mist);border-bottom:1px solid transparent;backdrop-filter:none;transition:background .18s,border-color .18s;--site-header-h:88px}
+.storefront-v6 .site-header.is-scrolled{background:#e6eee6f5;border-bottom-color:#b9cbbf;backdrop-filter:blur(10px)}
+.storefront-v6 .site-header .brand,.storefront-v6 .navigation-header .brand,.storefront-v6 .footer-brand,.admin-topbar .brand{display:flex;direction:ltr;gap:12px;align-items:center;min-width:0;color:var(--signature-ink);min-height:44px}
+.storefront-v6 .site-header .brand{justify-self:end}
+.storefront-v6 .site-header .menu-toggle,.storefront-v6 .navigation-header .menu-toggle{display:flex;align-items:center;justify-content:center;gap:.9rem;padding:0 .15rem;min-height:48px;min-width:72px;font-size:.98rem;color:var(--signature-ink)}
+.storefront-v6 .menu-bars{width:29px;height:18px;flex:none}
+.storefront-v6 .menu-bars::before{width:29px;top:3px;transition:transform .18s var(--ease)}
+.storefront-v6 .menu-bars::after{width:20px;top:12px;transition:transform .18s var(--ease)}
+@media(hover:hover) and (pointer:fine){.storefront-v6 .menu-toggle:hover .menu-bars::after{transform:translateX(-5px)}.storefront-v6 .menu-toggle:hover{color:#876426}}
+.storefront-v6 .reading-progress{height:2px;background:#a88943;opacity:.8}
+.storefront-v6 .hero{min-height:calc(100svh - var(--site-header-h,88px))}
+.storefront-v6 .navigation-header{min-height:88px;padding:0 max(4.5%,calc((100% - 1300px)/2));border-bottom:1px solid #aabeb1}
+.storefront-v6 .navigation-dialog{background:#dbe8e2;isolation:isolate}
+.storefront-v6 .navigation-dialog:before{content:"";position:absolute;inset:auto 0 0;height:50%;background:url('/assets/cover-art.webp') center 83%/cover;mask-image:linear-gradient(transparent,#000 55%);opacity:.23;z-index:-1;pointer-events:none}
+.storefront-v6 .navigation-dialog nav{gap:.3rem;position:relative;padding-block:2.2rem;font-size:clamp(1.75rem,3.3vw,2.7rem)}
+.storefront-v6 .navigation-dialog nav a,.storefront-v6 .navigation-dialog nav button{min-height:48px;padding:.25rem .85rem;border-radius:8px;line-height:1.45}
+.storefront-v6 .navigation-dialog nav a:hover,.storefront-v6 .navigation-dialog nav button:hover{color:#785c24}
+.storefront-v6 .footer-brand{--signature-ink:#e7eee2;--signature-muted:#c3d5c6;--signature-gold:#dfc37e;gap:10px}
+.storefront-v6 .footer-brand .author-mark{height:44px;width:50px}
+.storefront-v6 .footer-brand .author-signature{display:block}
+.storefront-v6 .footer-brand .author-prefix{font-size:13px}
+.storefront-v6 .footer-brand .author-name{display:block;font-size:31px}
+.admin-topbar .brand{gap:8px}
+.admin-topbar .author-signature{display:flex;gap:5px}
+.admin-topbar .author-prefix{font-size:14px}
+.admin-topbar .author-name{font-size:32px}
+.admin-topbar .author-mark{width:44px;height:37px}
+.author-signature,.site-header .brand{max-width:100%}
+@media(max-width:740px){
+ .storefront-v6 .site-header{height:76px;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"menu brand";padding-inline:5%;gap:.65rem}
+ .storefront-v6 .site-header .brand,.storefront-v6 .navigation-header .brand{gap:8px}
+ .author-mark{width:46px;height:42px}
+ .author-signature{display:block}
+ .author-prefix{display:block;font-size:13px;line-height:1.05}
+ .author-name{display:block;font-size:34px;line-height:1.03}
+ .storefront-v6 .site-header .menu-toggle,.storefront-v6 .navigation-header .menu-toggle{font-size:.83rem;gap:.5rem;min-height:44px;min-width:64px}
+ .storefront-v6 .menu-bars{width:25px}.storefront-v6 .menu-bars::before{width:25px}.storefront-v6 .menu-bars::after{width:17px}
+ .storefront-v6 .navigation-header{min-height:76px;padding-inline:5%}
+ .storefront-v6 .navigation-dialog nav{padding:1.5rem 5%;gap:.2rem;font-size:1.95rem}
+ .storefront-v6 .hero{min-height:calc(100svh - var(--site-header-h,76px))}
+ .admin-topbar .author-signature{display:block}
+ .admin-topbar .author-prefix{font-size:10px}
+ .admin-topbar .author-name{font-size:25px}
+ .admin-topbar .author-mark{width:34px;height:31px}
+}
+@media(max-width:345px){
+ .storefront-v6 .site-header .brand,.storefront-v6 .navigation-header .brand{gap:6px}
+ .author-mark{width:37px;height:36px}
+ .author-name{font-size:29px}
+ .storefront-v6 .site-header .menu-toggle{font-size:.76rem}
+ .admin-topbar .author-name{font-size:22px}
+ .admin-topbar .author-mark{width:30px}
+}
+@media(prefers-reduced-motion:reduce){.storefront-v6 .site-header,.storefront-v6 .menu-bars:before,.storefront-v6 .menu-bars:after{transition:none!important}}
+/* Native full-screen menu: keep the backdrop within the same mist material,
+   and do not scale its layout when opening. */
+.storefront-v6 .navigation-dialog::backdrop{background:#dbe8e2;backdrop-filter:none}
+.storefront-v6 .navigation-dialog[open]{animation:signature-menu-in .18s var(--ease) both}
+@keyframes signature-menu-in{from{opacity:.88}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.storefront-v6 .navigation-dialog[open]{animation:none!important}}
+@media(max-width:740px){.storefront-v6 .navigation-dialog nav{justify-content:flex-start;padding-top:clamp(2rem,9vh,5rem)}}

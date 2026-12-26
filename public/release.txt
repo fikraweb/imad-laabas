@@ -1,1 +1,1 @@
-V6.0 — Watercolour editorial redesign, original cover, native 3D flip, full responsive storefront and admin visual system.
+V6.1 — Author signature masthead, original monogram and editorial wordmark, search-guided UI/UX refinement.

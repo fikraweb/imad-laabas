@@ -13,3 +13,9 @@ One novel, two editions. The supplied artwork and real gold-seal book are the vi
 
 ## Applied design guidance
 MotionSites (real assets, physical 3D and look-and-fix review), Frontend Design (editorial hierarchy), UI/UX Pro Max (responsive and accessible interface), Impeccable (craft floor and restraint), Emil design/animation skills (interruptibility, gestures, timing, performance and subtractive review), Vercel Web Interface Guidelines (semantic controls, state, keyboard and form review). React-specific skills are not applied to a lightweight static HTML/JS project.
+
+## V6.1 — author signature refinement
+- Cormorant Garamond was the first result from UI/UX Pro Max's offline `editorial literary refined serif` typography search. It is reserved for the exact lowercase English wordmark; Arabic retains its self-hosted Noto families. The two wordmark WOFFs are locally subset and licensed.
+- The generic generated design system was not adopted wholesale: the novel's original landscape defines its palette. The compatible guidance is minimal chrome, spacious hierarchy and one primary interaction, instead of a generic e-commerce nav.
+- The gold-line `il` monogram is an original vector, inspired by author initials; no claim that it is the author's actual handwritten signature.
+- Desktop and mobile use logo and name left, menu right. The same signature appears inside the native menu, footer, and admin. Scroll progress remains subtle; sticky nav respects actual header height. Maintain keyboard access, visible focus, RTL alignment, reduced-motion alternatives and large tap targets.
