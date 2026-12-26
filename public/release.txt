@@ -1,2 +1,2 @@
-the author imad laabas - V4.2
-Cover-first editions, immediate price and payment, original photograph gallery.
+the author imad laabas - V4.3
+Responsive reading flow, precise anchor navigation, improved edition cards and swipeable cover comparison.

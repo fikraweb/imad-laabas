@@ -8,7 +8,7 @@ const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
 function backSide(){return Math.abs(turns)%2===1}
 function showSide(){const back=backSide();object.classList.toggle('is-turned',back);object.querySelector('.book-front').setAttribute('aria-hidden',String(back));object.querySelector('.book-back').setAttribute('aria-hidden',String(!back));book.setAttribute('aria-pressed',String(back));status.textContent=back?'الغلاف الخلفي':'الغلاف الأمامي'}
 function rotation(deg){if(!reduced.matches)object.style.transform=`rotateY(${deg}deg)`;else object.style.removeProperty('transform')}
-function settle(direction=0,instant=false){if(direction)turns+=direction;book.classList.remove('is-dragging');object.classList.toggle('no-motion',instant||reduced.matches);rotation(turns*180);showSide();if(instant)requestAnimationFrame(()=>object.classList.remove('no-motion'))}
+function settle(direction=0,instant=false){if(direction)turns+=direction;book.classList.remove('is-dragging');object.classList.toggle('no-motion',instant||reduced.matches);rotation(turns*180);showSide();if(instant&&!reduced.matches){void object.offsetWidth;object.classList.remove('no-motion')}}
 function renderedAngle(){if(reduced.matches)return turns*180;const transform=getComputedStyle(object).transform;if(transform==='none')return turns*180;try{const m=new DOMMatrixReadOnly(transform),raw=Math.atan2(m.m31,m.m11)*180/Math.PI;return raw+Math.round((turns*180-raw)/360)*360}catch{return turns*180}}
 if(book&&object){
  let didDrag=false;
