@@ -1,64 +1,22 @@
-/* Original cover and scroll narrative. No dependency; order logic remains separate. */
-const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
+/* The real PDF covers rotate with the drag; keyboard and reduced-motion users remain supported. */
+const book=document.querySelector('#book-scene');
 const object=document.querySelector('#book-object');
-const turn=document.querySelector('#book-turn');
-const zoom=document.querySelector('#book-zoom');
-const caption=document.querySelector('#book-caption');
-const dialog=document.querySelector('#cover-dialog');
-const preview=document.querySelector('#cover-preview');
-const previewCaption=document.querySelector('#cover-view-caption');
-let side='front';
-const covers={front:{image:'/assets/book-front.webp',label:'الغلاف الأمامي الأصلي'},back:{image:'/assets/book-back.webp',label:'الغلاف الخلفي الأصلي'}};
-function selectCover(which){
- if(!covers[which])return;
- preview.src=covers[which].image;
- preview.alt=covers[which].label;
- previewCaption.textContent=covers[which].label;
- dialog.querySelectorAll('[data-cover-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.coverView===which)));
-}
-if(object&&turn&&zoom&&dialog){
- document.querySelector('.book-controls').hidden=false;
- turn.addEventListener('click',()=>{
-  side=side==='front'?'back':'front';
-  object.classList.toggle('is-turned',side==='back');
-  object.querySelector('.book-front').setAttribute('aria-hidden',String(side==='back'));
-  object.querySelector('.book-back').setAttribute('aria-hidden',String(side==='front'));
-  turn.setAttribute('aria-pressed',String(side==='back'));
-  turn.querySelector('span').textContent=side==='back'?'العودة إلى الأمام':'اقلب الغلاف';
-  caption.textContent=covers[side].label;
- });
- zoom.addEventListener('click',()=>{selectCover(side);dialog.showModal()});
- dialog.querySelectorAll('[data-cover-view]').forEach(button=>button.addEventListener('click',()=>selectCover(button.dataset.coverView)));
-}
-const journey=document.querySelector('.journey');
-const stage=document.querySelector('.journey-stage');
-const steps=[...document.querySelectorAll('.journey-step')];
+const status=document.querySelector('#book-status');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let turns=0,gesture=null;
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
-let frame=0;
-function updateChapter(){
- frame=0;
- if(!journey||!stage||!steps.length)return;
- const h=innerHeight||1;
- const bounds=journey.getBoundingClientRect();
- if(bounds.bottom<0||bounds.top>h)return;
- const anchor=h*.53;
- let best=0;
- let distance=Infinity;
- steps.forEach((step,i)=>{
-  const b=step.getBoundingClientRect();
-  const d=b.top<=anchor&&b.bottom>=anchor?0:Math.abs((b.top+b.bottom)/2-anchor);
-  if(d<distance){distance=d;best=i}
- });
- stage.dataset.active=String(best);
- steps.forEach((step,i)=>step.classList.toggle('active',i===best));
- const first=steps[0].getBoundingClientRect(),last=steps.at(-1).getBoundingClientRect();
- const progress=clamp((anchor-first.top)/Math.max(1,last.bottom-first.top),.09,1);
- journey.style.setProperty('--journey-progress',motionPreference.matches?'1':progress.toFixed(3));
-}
-function schedule(){if(!frame)frame=requestAnimationFrame(updateChapter)}
-if(journey&&stage){
- window.addEventListener('scroll',schedule,{passive:true});
- window.addEventListener('resize',schedule,{passive:true});
- motionPreference.addEventListener?.('change',schedule);
- schedule();
+function backSide(){return Math.abs(turns)%2===1}
+function showSide(){const back=backSide();object.classList.toggle('is-turned',back);object.querySelector('.book-front').setAttribute('aria-hidden',String(back));object.querySelector('.book-back').setAttribute('aria-hidden',String(!back));book.setAttribute('aria-pressed',String(back));status.textContent=back?'الغلاف الخلفي':'الغلاف الأمامي'}
+function rotation(deg){if(!reduced.matches)object.style.transform=`rotateY(${deg}deg)`;else object.style.removeProperty('transform')}
+function settle(direction=0,instant=false){if(direction)turns+=direction;book.classList.remove('is-dragging');object.classList.toggle('no-motion',instant||reduced.matches);rotation(turns*180);showSide();if(instant)requestAnimationFrame(()=>object.classList.remove('no-motion'))}
+function renderedAngle(){if(reduced.matches)return turns*180;const transform=getComputedStyle(object).transform;if(transform==='none')return turns*180;try{const m=new DOMMatrixReadOnly(transform),raw=Math.atan2(m.m31,m.m11)*180/Math.PI;return raw+Math.round((turns*180-raw)/360)*360}catch{return turns*180}}
+if(book&&object){
+ let didDrag=false;
+ book.addEventListener('pointerdown',e=>{if(e.button!==0||gesture)return;gesture={id:e.pointerId,x:e.clientX,y:e.clientY,base:renderedAngle(),t:performance.now(),moving:false,last:e.clientX};didDrag=false;book.setPointerCapture(e.pointerId)});
+ book.addEventListener('pointermove',e=>{if(!gesture||e.pointerId!==gesture.id)return;const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;if(!gesture.moving){if(Math.abs(dx)<8)return;if(Math.abs(dy)>Math.abs(dx)*1.2)return;gesture.base=renderedAngle();gesture.moving=true;didDrag=true;book.classList.add('is-dragging')}gesture.last=e.clientX;rotation(gesture.base+clamp(dx/Math.max(140,book.clientWidth)*180,-180,180))});
+ function end(e,cancelled=false){if(!gesture||e.pointerId!==gesture.id)return;const g=gesture;gesture=null;const dx=e.clientX-g.x,dt=Math.max(1,performance.now()-g.t);const enough=Math.abs(dx)>Math.min(68,book.clientWidth*.24)||Math.abs(dx)>24&&Math.abs(dx)/dt>.45;settle(!cancelled&&g.moving&&enough?(dx>0?1:-1):0);if(book.hasPointerCapture(e.pointerId))book.releasePointerCapture(e.pointerId);if(cancelled)didDrag=true;}
+ book.addEventListener('pointerup',e=>end(e));book.addEventListener('pointercancel',e=>end(e,true));book.addEventListener('lostpointercapture',()=>{if(gesture){gesture=null;settle(0)}});
+ book.addEventListener('click',()=>{if(didDrag){didDrag=false;return}settle(1)});
+ book.addEventListener('keydown',e=>{if(['Enter',' ','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();settle(e.key==='ArrowLeft'?-1:1,true)}});
+ reduced.addEventListener?.('change',()=>settle(0,true));showSide();
 }
