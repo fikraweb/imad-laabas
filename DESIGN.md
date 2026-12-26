@@ -1,40 +1,15 @@
-# V4 design direction
+# Imad Laabas — Watercolour editorial
 
-The novel's own watercolour, not generic e-commerce chrome, defines the visual identity. The title is vector art extracted only from the user-provided PDF title glyphs (no font redistribution); the actual front and back remain unchanged. Palette: lake #173b3c, shadow #0e292c, mist #e8efe9, paper #f7f8f3, gold #d8c08c. Use the original title as the one distinctive graphic, Arabic body typography for reading, and the exact English wordmark for the site identity. Navigation right / wordmark left. One hero CTA; one interactive 3D book; no duplicate synopsis or decorative scroll arrow. Product editions share a structural grid but contrast through paper vs lake and a real gold-seal detail. Admin is a restrained product UI, with concise navigation, accurate totals, status filters, and clear empty states.
+## Design intent
+One novel, two editions. The supplied artwork and real gold-seal book are the visual identity, not a stock backdrop. Design mode: reading, persuasion and literary experience; administration is an operational surface.
 
-Research references: Suntup Imajica edition page (https://suntup.press/imajica/) for distinguishing edition benefits; Design Grid single-book pre-order project (https://designgrid.com.au/portfolio/author-website-book-pre-order-platform-melbourne/) for cover-first hierarchy; frontend-design skill (https://github.com/anthropics/skills/tree/main/skills/frontend-design) for restrained, brief-specific typography; Emil design animation and review skills (https://github.com/emilkowalski/skills/tree/main/skills/animate, https://github.com/emilkowalski/skills/tree/main/skills/review-animations) for direct drag, interruptible transforms and reduced motion. No outside artwork or copied layout.
+## System
+- Paper #edf0e7, mist #dbe8e2, evergreen #173c3c, leaf #315c52, gold #b99b52; gold is reserved for the primary invitation and special edition.
+- Noto Naskh Arabic for display and long-form reading; Noto Sans Arabic for navigation, prices, labels and forms. The exact English wordmark is preserved.
+- Hero: full-width misty artwork, one real 3D book and a restrained title. On mobile, book first, reading and order CTA below. No fake badges, reviews, decorative controls or autoplay.
+- Story: continuous original summary, paired with original watercolor landscape. Product editions: photographs of the actual book, clear pricing and different payment paths. FAQ, author, and footer use the same quiet palette.
+- Interaction: native scroll and dialogs, direct drag with reversible book rotation, keyboard alternatives, a single entrance, reduced-motion support, visible focus and 44px functional targets. No scroll hijacking.
+- Admin: same palette, dense and clear data, no decorative motion. Payment and order behavior preserved; actual sales remain disabled pending the owner's confirmed settings.
 
-## Review completed
-
-- Header checked at 1440, 390 and 320 px: wordmark left, navigation right, no header purchase button or overflowing content.
-- Gesture-driven rotation uses composited transforms, reads the rendered angle on interruption, snaps on keyboard and switches immediately with reduced motion. Vertical touch scrolling remains available; no standalone flip/zoom buttons.
-- Exact PDF glyph outline checked visually against the front cover. No external font from the PDF is distributed.
-- Reviewed normal and signed edition cards, price and total calculation, disabled live purchase until seller configuration, admin credentials, status navigation, receipt privacy and local-only checkout. All server and browser smoke checks passed.
-
-## V4.1 client feedback
-
-The header now uses a custom lake/mountain/open-book emblem and a two-line lowercase English wordmark. FAQ and a compact tracking control are purposeful additions to the right-hand navigation. The photographed golden seal is on the actual cover, not a floating decoration; the gold cover is a perspective-corrected crop of the owner's own photo. The two editions now use their respective provided cover artwork, including the same image when a buyer switches editions in checkout. No original printed text or seal was altered. The synopsis is fully visible as regular Arabic body text beneath the heading «ملخص الرواية», without a bold spoiler heading or disclosure control.
-
-## V4.2 edition presentation
-
-References: [Immortal Dark](https://tigestgirma.com/book/immortal-dark/) for artwork-led author experience; [Outlander](https://suntup.press/outlander/) for clearly differentiated editions; [Tress of the Emerald Sea](https://www.dragonsteelbooks.com/collections/book-which-include-free-ebooks/products/tress-of-the-emerald-sea-premium-hardcover) for a visible price and genuine product photos; [Salt & Stone](https://www.framer.com/marketplace/templates/salt-stone/) for the focused single-book launch structure. The design retains the approved hero, title, logo and full synopsis. The edition area pairs large original cover artwork with immediate price and payment method. On narrow screens compact split cards reduce unnecessary scrolling. A native dialog allows inspection of the exact original cover and photograph of both books. No signature or packaging photography has been invented; the client can provide real detail photographs later.
-
-## V4.3 interface quality pass
-
-Audited the existing storefront across desktop, tablet and small mobile viewport sizes, keeping the supplied artwork and approved identity. There is now a measured sticky-header anchor offset, active navigation state through the end of the page, no background scrolling when a dialog is open, and a scroll-height cap on the wide-screen hero. The synopsis is a centered reading column with the user's complete unchanged copy. Edition cards retain both prices and payment methods, get larger mobile cover images and slightly roomier readable text, with a three-photo gallery supporting swipes, keyboard arrows and accessible selection buttons. The duplicate author wordmark panel was removed on mobile and replaced by the supplied mountains artwork on wider displays. Real author and packaging photography remain future content, not synthetic substitutes. Catalog loading errors no longer leave a stale provisional price visible, and successful order confirmation is brought into view and receives focus.
-
-## V5 — the lake as a literary editorial canvas
-
-The owner selected [The Portrait of Eloise Leclair](https://theportraitofeloiseleclair.com/) as the primary reference. Inspected its home page, format list and overlay navigation live: book on the right, editorial words on the left, oversized background title, restrained gold pill button, full-screen numbered menu, and individual format rows separated by fine rules. We adopted that structural composition in Arabic, without importing the reference's code, logo, illustrations, copy, or branded colours. The CSS is independently implemented. The exact author-approved cover and its own vector title are unchanged. The palette is mist sage (#dbe9e2), lake aqua (#c6ded9), deep teal (#173e40 / #214e4c), and muted seal gold (#b99a52); the original lake painting is a translucent background, not white. A six-sided CSS book has a genuine front/back image and rendered page edges; it retains horizontal drag and keyboard operation, respecting reduced motion. The collector and ordinary editions retain their distinct original covers, genuine photographed comparison, clear prices, payment flows and existing admin/D1 functionality.
-
-Skills applied while implementing: [frontend-design](https://github.com/anthropics/skills/tree/main/skills/frontend-design) for subject-led palette, intentional typography/spacing, reference-specific composition and visual critique; [animate](https://github.com/emilkowalski/skills/tree/main/skills/animate) and [review-animations](https://github.com/emilkowalski/skills/tree/main/skills/review-animations) for compositor-only entrances, interruptible gesture transforms, native scrolling, state-indicating menu animation, and reduced motion. We can't verify which private authoring tools the reference developer actually used. V5 uses standalone CSS, native dialogs and the current JS modules, without adding a heavy third-party animation bundle.
-
-The old versioned CSS files remain available in the repository for rollback, but V5 loads only the shared base, checkout polish and its own coherent stylesheet. No production order created or activation/configuration changed.
-
-## V5.1 mobile reference refinement
-
-The owner supplied a screenshot of the reference's phone viewport. On narrow portrait screens the actual gold-seal book is now the first hero element, centered with its existing 3D rotation and gesture support. The literary line appears immediately below with the original title as a subtle watermark; the gold purchase link is full width and the synopsis link sits on a separate centered row. The visible duplicate title and byline in this particular viewport are visually hidden (the semantic heading and author remain available). The desktop layout, coloured lake identity, full synopsis, menu, edition rows and all commerce features from V5 remain intact.
-
-## V5.2 original cover artwork
-
-The owner wanted the background to come directly from the supplied front-cover PDF with no lettering. Confirmed the source page has zero extractable text and visually inspected its watercolor artwork. Rendered the original full page directly to an optimized WebP without adding or removing any visual elements; it is now the hero's full-bleed illustration, with localized CSS contrast washes rather than a nearly opaque flat tint. The existing 3D gold-seal book and reference mobile ordering are untouched.
+## Applied design guidance
+MotionSites (real assets, physical 3D and look-and-fix review), Frontend Design (editorial hierarchy), UI/UX Pro Max (responsive and accessible interface), Impeccable (craft floor and restraint), Emil design/animation skills (interruptibility, gestures, timing, performance and subtractive review), Vercel Web Interface Guidelines (semantic controls, state, keyboard and form review). React-specific skills are not applied to a lightweight static HTML/JS project.
