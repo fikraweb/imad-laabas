@@ -7,7 +7,7 @@
 <title>the author imad laabas | لا تحتاج طُعمًا للاصطياد في هذه البحيرة</title><meta property="og:site_name" content="the author imad laabas">
 <link rel="icon" href="/assets/mark.svg?v=61" type="image/svg+xml">
 <link rel="preload" href="/assets/cover-art.webp" as="image">
-<link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/polish.css"><link rel="stylesheet" href="/v6.css"><link rel="stylesheet" href="/brand.css">
+<link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/polish.css"><link rel="stylesheet" href="/v6.css"><link rel="stylesheet" href="/brand.css"><link rel="stylesheet" href="/checkout.css">
 <script type="module" src="/app.js"></script><script type="module" src="/experience.js"></script><script type="module" src="/storyworld.js"></script><script type="module" src="/edition-gallery.js"></script>
 </head>
 <body class="storefront-v6">
@@ -43,7 +43,7 @@
         <h1 class="cover-title"><span>لا تحتاج طُعمًا</span><span>للاصطياد في هذه البحيرة</span></h1>
         <p class="byline">رواية بقلم عماد العباس</p>
         <p class="hero-statement">رشة سحر، وجرعة أمل، ومطر يسقي الطموح.</p>
-        <div class="hero-actions"><a class="button primary" href="#editions">اختر نسختك</a><a class="editorial-link" href="#story">اقرأ ملخص الرواية <span aria-hidden="true"></span></a></div>
+        <div class="hero-actions"><a class="button primary" href="#editions">اطلب الآن</a><a class="editorial-link" href="#story">اقرأ ملخص الرواية <span aria-hidden="true"></span></a></div>
       </div>
     </div>
   </section>
@@ -73,7 +73,7 @@
           <div class="payment-label"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18M7 15h3"/></svg> الدفع عند الاستلام</div>
           <p class="edition-description">نسخة ورقية من الرواية لتعيش الحكاية كما كُتبت.</p>
           <p class="stock-label" data-stock="classic" hidden></p>
-          <div class="edition-purchase"><button class="button primary full" data-order="classic" disabled>سيتاح الطلب قريبًا</button></div>
+          <div class="edition-purchase"><button class="button primary full" data-order="classic" disabled>اطلب الآن</button></div>
         </div>
       </article>
       <article class="edition collector" aria-labelledby="collector-title">
@@ -86,7 +86,7 @@
           <div class="payment-label"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 9l9-5 9 5H3zM5 10v7m7-7v7m7-7v7M3 20h18"/></svg> تحويل بنكي قبل الشحن</div>
           <ul class="edition-benefits"><li>توقيع الكاتب</li><li>تغليف مميز وإضافات خاصة</li></ul>
           <p class="stock-label" data-stock="collector" hidden></p>
-          <div class="edition-purchase"><button class="button gold full" data-order="collector" disabled>سيتاح الطلب قريبًا</button></div>
+          <div class="edition-purchase"><button class="button gold full" data-order="collector" disabled>اطلب الآن</button></div>
         </div>
       </article>
     </div>
@@ -107,11 +107,68 @@
   <div class="cover-tabs" aria-label="صور الرواية"><button type="button" data-photo="classic" aria-pressed="true">العادية</button><button type="button" data-photo="collector" aria-pressed="false">الخاصة</button><button type="button" data-photo="both" aria-pressed="false">صورة النسختين</button></div>
   <figure class="cover-gallery"><img id="gallery-image" src="/assets/book-classic.webp" width="768" height="1191" alt="الغلاف الأمامي للنسخة العادية" decoding="async"><figcaption id="gallery-caption" aria-live="polite">الغلاف الأمامي</figcaption></figure><p class="gallery-swipe-hint">اسحب يمينًا أو يسارًا لتبديل الصور.</p>
 </dialog>
-<dialog id="order-dialog" aria-labelledby="order-title"><div class="dialog-head"><h2 id="order-title" tabindex="-1">اطلب نسختك</h2><button class="icon-button" data-close aria-label="إغلاق">×</button></div><div id="order-body">
-  <div class="order-summary"><div class="mini-cover clean-cover"><img id="order-cover" src="/assets/book-classic.webp" width="768" height="1191" alt=""></div><div><b id="selected-edition"></b><p id="selected-payment"></p><strong id="order-total" aria-live="polite">—</strong></div></div>
-  <form id="order-form"><input type="hidden" name="edition"><fieldset class="edition-switch"><legend>اختر النسخة المناسبة لك</legend><div class="edition-options"><button type="button" data-switch-edition="classic" aria-pressed="false"><b>النسخة العادية</b><small>الدفع عند الاستلام</small></button><button type="button" data-switch-edition="collector" aria-pressed="false"><b>النسخة الخاصة</b><small>التحويل البنكي</small></button></div></fieldset><div class="form-grid"><div class="quantity-row"><label for="order-quantity">عدد النسخ</label><div class="quantity-control"><button type="button" id="quantity-minus" aria-label="إنقاص الكمية">−</button><input id="order-quantity" name="quantity" type="number" inputmode="numeric" min="1" max="10" value="1" required><button type="button" id="quantity-plus" aria-label="زيادة الكمية">+</button></div></div></div><h3 class="form-heading">معلومات التوصيل</h3><div class="form-grid"><label class="contact-name">الاسم الكامل<input name="name" autocomplete="name" required maxlength="100"></label><label>رقم الهاتف<input name="phone" autocomplete="tel" type="tel" inputmode="tel" required maxlength="20"></label><label>المدينة<input name="city" autocomplete="address-level2" required maxlength="100"></label><label class="wide">عنوان التوصيل<textarea name="address" autocomplete="street-address" required maxlength="500" rows="2"></textarea></label><details id="order-note" class="order-note"><summary>إضافة ملاحظة للطلب (اختياري)</summary><label><span class="sr-only">ملاحظة للطلب</span><textarea name="note" aria-label="ملاحظة للطلب" maxlength="500" rows="2"></textarea></label></details></div>
-  <div class="cost-breakdown"><span>ثمن الرواية <b id="subtotal">—</b></span><span>التوصيل <b id="shipping">—</b></span><span class="total-line">المجموع <b id="total">—</b></span></div><p id="payment-note" class="subnote"></p><p id="order-error" class="error" role="alert"></p><button type="submit" class="button primary full" id="submit-order">تأكيد الطلب</button></form>
-</div><div id="order-success" hidden aria-live="polite"></div></dialog>
+<dialog id="order-dialog" aria-labelledby="order-title" class="checkout-dialog">
+  <div class="dialog-head checkout-head">
+    <div><h2 id="order-title" tabindex="-1">اطلب نسختك</h2><p id="checkout-mode" class="checkout-mode" hidden>طلب تجريبي فقط · لا يتم تسجيل البيانات أو شحن أي طلب.</p></div>
+    <button class="icon-button" data-close type="button" aria-label="إغلاق"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+  </div>
+  <div id="order-body">
+    <ol class="checkout-steps" aria-label="مراحل الطلب">
+      <li data-step-marker="0" aria-current="step"><span class="step-number">1</span><span>النسخة</span></li>
+      <li data-step-marker="1"><span class="step-number">2</span><span>التوصيل</span></li>
+      <li data-step-marker="2"><span class="step-number">3</span><span>التأكيد</span></li>
+    </ol>
+    <div class="checkout-layout">
+      <form id="order-form" novalidate>
+        <input type="hidden" name="edition">
+        <section class="checkout-pane" data-checkout-step="0" aria-labelledby="checkout-step-1">
+          <h3 id="checkout-step-1" tabindex="-1">اختر نسختك</h3>
+          <p class="checkout-intro">حدد النسخة وعدد الكتب التي ترغب في اقتنائها.</p>
+          <fieldset class="edition-switch"><legend class="sr-only">نوع النسخة</legend>
+            <div class="edition-options">
+              <button type="button" data-switch-edition="classic" aria-pressed="false"><img src="/assets/book-classic.webp" width="768" height="1191" alt=""><span><b>النسخة العادية</b><small>الدفع عند الاستلام</small></span><span class="radio-mark" aria-hidden="true"></span></button>
+              <button type="button" data-switch-edition="collector" aria-pressed="false"><img src="/assets/book-gold.webp" width="900" height="1401" alt=""><span><b>النسخة الخاصة</b><small>التحويل البنكي قبل الشحن</small></span><span class="radio-mark" aria-hidden="true"></span></button>
+            </div>
+          </fieldset>
+          <div class="quantity-row"><label for="order-quantity">عدد النسخ</label><div class="quantity-control"><button type="button" id="quantity-minus" aria-label="إنقاص الكمية">−</button><input id="order-quantity" name="quantity" type="number" inputmode="numeric" min="1" max="10" value="1" required><button type="button" id="quantity-plus" aria-label="زيادة الكمية">+</button></div></div>
+          <p id="quantity-error" class="field-error" aria-live="polite"></p>
+        </section>
+        <section class="checkout-pane" data-checkout-step="1" hidden aria-labelledby="checkout-step-2">
+          <h3 id="checkout-step-2" tabindex="-1">معلومات التوصيل</h3>
+          <p class="checkout-intro" id="delivery-intro">أدخل البيانات التي سيُرسل إليها طلبك.</p>
+          <div id="checkout-field-summary" class="checkout-field-summary" tabindex="-1" role="alert" hidden></div>
+          <div class="form-grid checkout-fields">
+            <label class="contact-name" for="order-name">الاسم الكامل<input id="order-name" name="name" autocomplete="name" required minlength="2" maxlength="100" aria-describedby="name-error"><span id="name-error" class="field-error"></span></label>
+            <label for="order-phone">رقم الهاتف<input id="order-phone" name="phone" autocomplete="tel" type="tel" inputmode="tel" dir="ltr" required minlength="8" maxlength="20" aria-describedby="phone-error" placeholder="06XXXXXXXX"><span id="phone-error" class="field-error"></span></label>
+            <label for="order-city">المدينة<input id="order-city" name="city" autocomplete="address-level2" required minlength="2" maxlength="100" aria-describedby="city-error"><span id="city-error" class="field-error"></span></label>
+            <label class="wide" for="order-address">عنوان التوصيل<textarea id="order-address" name="address" autocomplete="street-address" required minlength="4" maxlength="500" rows="3" aria-describedby="address-error"></textarea><span id="address-error" class="field-error"></span></label>
+            <details id="order-note" class="order-note"><summary>إضافة ملاحظة للطلب (اختياري)</summary><label for="order-message"><span class="sr-only">ملاحظة للطلب</span><textarea id="order-message" name="note" maxlength="500" rows="2"></textarea></label></details>
+          </div>
+        </section>
+        <section class="checkout-pane" data-checkout-step="2" hidden aria-labelledby="checkout-step-3">
+          <h3 id="checkout-step-3" tabindex="-1">مراجعة الطلب</h3>
+          <p class="checkout-intro">راجع المعلومات قبل تأكيد الطلب.</p>
+          <div class="review-details">
+            <div class="review-heading"><strong>معلومات التوصيل</strong><button type="button" class="checkout-text-button" data-edit-step="1">تعديل</button></div>
+            <dl><div><dt>الاسم</dt><dd id="review-name">—</dd></div><div><dt>الهاتف</dt><dd id="review-phone" dir="ltr">—</dd></div><div><dt>المدينة</dt><dd id="review-city">—</dd></div><div><dt>العنوان</dt><dd id="review-address">—</dd></div><div id="review-note-row" hidden><dt>ملاحظة</dt><dd id="review-note">—</dd></div></dl>
+          </div>
+          <div class="review-payment"><strong>طريقة الدفع</strong><p id="payment-note" class="subnote"></p></div>
+        </section>
+        <p id="order-error" class="error" role="alert" tabindex="-1"></p>
+        <div class="checkout-actions"><button type="button" id="checkout-back" class="button checkout-back" hidden>رجوع</button><button type="button" id="checkout-next" class="button primary">متابعة <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button><button type="submit" class="button primary" id="submit-order" hidden>تأكيد الطلب</button></div>
+      </form>
+      <aside class="checkout-aside" aria-label="ملخص الطلب">
+        <div class="summary-heading"><h3>ملخص الطلب</h3><button type="button" class="checkout-text-button" data-edit-step="0" id="edit-edition" hidden>تعديل</button></div>
+        <div class="order-summary"><div class="mini-cover clean-cover"><img id="order-cover" src="/assets/book-classic.webp" width="768" height="1191" alt=""></div><div><b id="selected-edition"></b><p id="selected-payment"></p><p id="summary-quantity">نسخة واحدة</p></div></div>
+        <div class="cost-breakdown"><span>ثمن الرواية <b id="subtotal">—</b></span><span>التوصيل <b id="shipping">—</b></span><span class="total-line">المجموع <b id="total">—</b></span></div>
+        <p id="summary-mode" class="subnote" hidden>الأثمنة والتوصيل للتجربة فقط.</p>
+        <p class="summary-payment" id="summary-payment"></p>
+        <strong id="order-total" aria-live="polite" class="sr-only">—</strong>
+      </aside>
+    </div>
+  </div>
+  <div id="order-success" hidden aria-live="polite"></div>
+</dialog>
 <dialog id="track-dialog" aria-labelledby="track-title"><div class="dialog-head"><h2 id="track-title">تتبع طلبك</h2><button class="icon-button" data-close aria-label="إغلاق">×</button></div><form id="track-form"><label>رقم الطلب<input name="id" required dir="ltr"></label><label>رمز التتبع الخاص<input name="token" required dir="ltr"></label><button class="button primary full">عرض حالة الطلب</button></form><p class="error" id="track-error" role="alert"></p><div id="track-result" aria-live="polite"></div></dialog>
 
 <div id="toast" role="status" aria-live="polite"></div>

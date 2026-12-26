@@ -1,1 +1,1 @@
-V6.1 — Author signature masthead, original monogram and editorial wordmark, search-guided UI/UX refinement.
+V6.2 — Three-step checkout and order review, provisional-price demo without live order submission, existing admin integration.

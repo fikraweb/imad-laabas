@@ -31,3 +31,7 @@
 .admin-v4{background:#e7eee6;--admin-surface:#f4f6ee;--admin-border:#c0d0c2;--admin-muted:#425f54;color:#173c3c}
 .admin-topbar{background:#eaf0e7}.login-panel{border-radius:16px;border:0;box-shadow:0 14px 42px #173e351b}.login-art{background:linear-gradient(180deg,#d8e5d6a6,#234d45b8),url('/assets/cover-art.webp') center 82%/cover}.login-art img{width:clamp(110px,16vw,175px);box-shadow:10px 18px 22px #193d3666}.login-form-pane .button{border-radius:100px}.admin-sidebar{background:#214a43;border-radius:12px}.admin-tabs button.active{background:#c7ad68;color:#153b34}.admin-sidebar .sidebar-link{min-height:44px}.admin-heading h1{font-weight:400}.stat,.settings-card,#orders-panel{border-radius:12px}.stat strong{color:#214a43;font-variant-numeric:tabular-nums}.settings-footer .button{border-radius:100px}
 @media(max-width:740px){.login-art{min-height:200px}.login-art img{width:104px}.login-panel{margin:1rem auto}.admin-sidebar{min-height:0}.admin-main{width:92%}}
+
+/* V6.2: tested on populated order cards, including small tracking numbers. */
+.admin-v4 .order-top bdi{color:#425c52;font-size:.76rem;font-variant-numeric:tabular-nums}
+.admin-v4 .order-top .order-date{color:#4c665a}
