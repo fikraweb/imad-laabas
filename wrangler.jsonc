@@ -1,10 +1,22 @@
 {
-  "$schema":"https://github.com/cloudflare/workers-sdk/blob/main/packages/wrangler/config-schema.json",
-  "name":"imad-laabas",
-  "main":"src/worker.mjs",
-  "compatibility_date":"2026-12-26",
-  "assets":{"directory":"./public","binding":"ASSETS","run_worker_first":["/api/*"]},
-  "vars":{"PREVIEW_MODE":"false"}
-  // Before production deployment, add d1_databases with binding DB and the actual
-  // database_id; do not deploy with a placeholder. Set ADMIN_PASSWORD as a secret.
+  "name": "imad-laabas",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-12-26",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "vars": {
+    "PREVIEW_MODE": "false"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "imad-laabas-orders",
+      "database_id": "e6368360-c0ee-4027-b30b-0dca22cae8ae"
+    }
+  ]
 }
