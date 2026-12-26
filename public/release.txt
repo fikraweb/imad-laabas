@@ -1,2 +1,2 @@
-The Author Imad Laabas - V3.1
-Mobile layout, edition checkout and corrected Arabic author name.
+The Author Imad Laabas - V3.2
+Aref Ruqaa Bold hero title; responsive typography.
