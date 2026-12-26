@@ -6,9 +6,13 @@ let cfg=null,selected=null,toastTimer,trackContext=null;
 async function api(path,opts={}){let response=await fetch(path,{...opts,headers:{...(opts.body instanceof FormData?{}:{'content-type':'application/json'}),...(opts.headers||{})}});let data;try{data=await response.json()}catch{throw new Error('تعذر الاتصال بالخادم. حاول مجددًا.')}if(!response.ok)throw new Error(data.error||'تعذر إتمام العملية.');return data}
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const notify=t=>{const box=$('#toast');box.textContent=t;box.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.classList.remove('show'),2600)};
-function toggleMenu(open){$('#main-nav').classList.toggle('open',open);$('#menu').setAttribute('aria-expanded',String(open))}
-$('#menu').addEventListener('click',()=>toggleMenu(!$('#main-nav').classList.contains('open')));
-$$('#main-nav a,#main-nav button').forEach(a=>a.addEventListener('click',()=>{const wasOpen=$('#main-nav').classList.contains('open');toggleMenu(false);if(wasOpen&&a.matches('a[href^="#"]')){const target=$(a.getAttribute('href'));requestAnimationFrame(()=>target?.focus({preventScroll:true}))}}));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#main-nav').classList.contains('open')){toggleMenu(false);$('#menu').focus()}});document.addEventListener('pointerdown',e=>{if($('#main-nav').classList.contains('open')&&!e.target.closest('.site-header'))toggleMenu(false)});
+const menuBtn=$('#menu'),navDialog=$('#navigation-dialog');
+menuBtn.addEventListener('click',()=>{if(!navDialog.open){navDialog.showModal();menuBtn.setAttribute('aria-expanded','true')}});
+navDialog.addEventListener('close',()=>menuBtn.setAttribute('aria-expanded','false'));
+$$('#main-nav a,#main-nav button,.navigation-header .brand').forEach(link=>link.addEventListener('click',()=>{
+ if(navDialog.open)navDialog.close();
+ if(link.matches('a[href^="#"]')){const target=$(link.getAttribute('href'));requestAnimationFrame(()=>target?.focus({preventScroll:true}))}
+}));
 $('#year').textContent=new Date().getFullYear();
 $$('dialog').forEach(d=>{d.querySelector('[data-close]').addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target===d)d.close()})});
 function setDialogError(s,t=''){$(s).textContent=t}

@@ -35,3 +35,9 @@ window.addEventListener('pageshow',measureHeader);
 reduced.addEventListener?.('change',schedule);
 if('ResizeObserver' in window&&header)new ResizeObserver(measureHeader).observe(header);
 measureHeader();
+
+/* A single restrained introduction per edition, never gate visibility or scrolling. */
+if('IntersectionObserver' in window&&!reduced.matches){
+ const reveal=new IntersectionObserver(entries=>{for(const entry of entries){if(entry.isIntersecting){reveal.unobserve(entry.target);if(!reduced.matches)entry.target.animate([{opacity:.72,transform:'translateY(10px)'},{opacity:1,transform:'translateY(0)'}],{duration:360,easing:'cubic-bezier(.2,.8,.2,1)'})}}},{threshold:.23});
+ document.querySelectorAll('.edition').forEach(row=>reveal.observe(row));
+}
