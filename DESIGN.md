@@ -34,3 +34,7 @@ The old versioned CSS files remain available in the repository for rollback, but
 ## V5.1 mobile reference refinement
 
 The owner supplied a screenshot of the reference's phone viewport. On narrow portrait screens the actual gold-seal book is now the first hero element, centered with its existing 3D rotation and gesture support. The literary line appears immediately below with the original title as a subtle watermark; the gold purchase link is full width and the synopsis link sits on a separate centered row. The visible duplicate title and byline in this particular viewport are visually hidden (the semantic heading and author remain available). The desktop layout, coloured lake identity, full synopsis, menu, edition rows and all commerce features from V5 remain intact.
+
+## V5.2 original cover artwork
+
+The owner wanted the background to come directly from the supplied front-cover PDF with no lettering. Confirmed the source page has zero extractable text and visually inspected its watercolor artwork. Rendered the original full page directly to an optimized WebP without adding or removing any visual elements; it is now the hero's full-bleed illustration, with localized CSS contrast washes rather than a nearly opaque flat tint. The existing 3D gold-seal book and reference mobile ordering are untouched.

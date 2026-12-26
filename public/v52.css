@@ -1,0 +1,16 @@
+/* V5.2: original text-free front-cover illustration from the supplied PDF. */
+.storefront-v5 .hero{background:#c6dce0}
+.storefront-v5 .hero-water{background-image:url('/assets/cover-art.webp');background-position:center 79%;background-size:cover;opacity:1;filter:none;inset:-3% -2% -5%}
+.storefront-v5 .hero-fog{background:linear-gradient(90deg,#d9e8dfef 0%,#d7e7e1e8 32%,#d4e5dba6 48%,#cfe0d82e 72%,#c6d9d414 100%),linear-gradient(180deg,#c6dce232 0%,transparent 47%,#123d3b22 100%)}
+.storefront-v5 .hero .title-watermark{opacity:.055}
+.storefront-v5 .hero .book-aura{background:radial-gradient(ellipse,#deebd76b,transparent 70%)}
+.storefront-v5 .hero-book .book-hint{color:#163b3b;background:#dce9dfa8;border-radius:100px;padding:.25rem .6rem}
+@media (max-width:599px), (max-width:740px) and (orientation:portrait){
+ .storefront-v5 .hero-water{background-size:cover;background-position:center 85%;inset:-2% -1% -4%;opacity:1;filter:none}
+ .storefront-v5 .hero-fog{background:linear-gradient(180deg,#dcece22b 0%,#dcece229 36%,#173e3b2e 49%,#173d3bd1 59%,#173b3ce9 75%,#173b3cc9 89%,#163e3b9c 100%)}
+ .storefront-v5 .hero-copy .hero-statement{color:#f5efdf;text-shadow:0 2px 8px #12322f6e}
+ .storefront-v5 .hero .title-watermark{background:#e6eddf;opacity:.12}
+ .storefront-v5 .hero-actions .editorial-link{color:#f4edda;text-shadow:0 2px 6px #12322f70}
+ .storefront-v5 .hero-actions .editorial-link span{background:#e1c88b}
+ .storefront-v5 .hero-actions .primary{background:#d5b66c;color:#173e40;border-color:#d5b66c}
+}
