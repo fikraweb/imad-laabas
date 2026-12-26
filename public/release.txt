@@ -1,2 +1,2 @@
-The Author Imad Laabas — V3
-Release source: 7a178bb3ab3394099d35f18b73d6f08803a9532c
+The Author Imad Laabas - V3.1
+Mobile layout, edition checkout and corrected Arabic author name.
