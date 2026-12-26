@@ -7,8 +7,8 @@
 <title>the author imad laabas | لا تحتاج طُعمًا للاصطياد في هذه البحيرة</title><meta property="og:site_name" content="the author imad laabas">
 <link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/lake.webp" as="image"><link rel="preload" href="/assets/cover-title.svg" as="image">
-<link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/experience.css"><link rel="stylesheet" href="/storyworld.css"><link rel="stylesheet" href="/polish.css"><link rel="stylesheet" href="/v4.css"><link rel="stylesheet" href="/v41.css">
-<script type="module" src="/app.js"></script><script type="module" src="/experience.js"></script><script type="module" src="/storyworld.js"></script>
+<link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/experience.css"><link rel="stylesheet" href="/storyworld.css"><link rel="stylesheet" href="/polish.css"><link rel="stylesheet" href="/v4.css"><link rel="stylesheet" href="/v41.css"><link rel="stylesheet" href="/v42.css">
+<script type="module" src="/app.js"></script><script type="module" src="/experience.js"></script><script type="module" src="/storyworld.js"></script><script type="module" src="/edition-gallery.js"></script>
 </head>
 <body class="storefront-v4">
 <a class="skip" href="#main">انتقل إلى المحتوى</a>
@@ -52,13 +52,31 @@
     <div class="section-title"><h2>اختر نسختك</h2><p>رواية واحدة، بطريقتين للاقتناء.</p></div>
     <div id="preview-note" class="preview-note" hidden>معاينة تجريبية؛ لا يتم شحن الطلبات أو تحصيل أي مبالغ.</div>
     <div class="edition-grid">
-      <article class="edition classic">
-        <div class="edition-visual"><div class="book product-book"><div class="cover-frame clean-cover"><img src="/assets/book-classic.webp" width="768" height="1191" alt="الغلاف الأصلي للنسخة العادية" loading="lazy"></div></div></div>
-        <div class="edition-copy"><span class="payment-label"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18M7 15h3"/></svg> الدفع عند الاستلام</span><h3>النسخة العادية</h3><p>نسخة ورقية من الرواية، لتعيش الحكاية كما كُتبت.</p><ul><li>الرواية المطبوعة</li><li>تدفع عند وصول الطلب</li></ul><p class="stock-label" data-stock="classic" hidden></p><div class="edition-purchase"><div class="price-row"><strong data-price="classic">299 د.م.</strong><small>ثمن النسخة</small></div><button class="button primary full" data-order="classic" disabled>سيتاح الطلب قريبًا</button></div></div>
+      <article class="edition classic" aria-labelledby="classic-title">
+        <button class="edition-visual edition-gallery-trigger" type="button" data-gallery="classic" aria-label="معاينة غلاف النسخة العادية">
+          <span class="book product-book"><span class="cover-frame clean-cover"><img src="/assets/book-classic.webp" width="768" height="1191" alt="الغلاف الأصلي للنسخة العادية" loading="lazy"></span></span>
+          <span class="gallery-hint"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m14.5 14.5 5 5M10 7v6M7 10h6"/></svg> معاينة الغلاف</span>
+        </button>
+        <div class="edition-copy">
+          <div class="edition-heading"><h3 id="classic-title">النسخة العادية</h3><p class="price-row"><strong data-price="classic">299 درهم</strong></p></div>
+          <div class="payment-label"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18M7 15h3"/></svg> الدفع عند الاستلام</div>
+          <p class="edition-description">نسخة ورقية من الرواية لتعيش الحكاية كما كُتبت.</p>
+          <p class="stock-label" data-stock="classic" hidden></p>
+          <div class="edition-purchase"><button class="button primary full" data-order="classic" disabled>سيتاح الطلب قريبًا</button></div>
+        </div>
       </article>
-      <article class="edition collector">
-        <div class="edition-visual"><div class="book product-book"><div class="cover-frame clean-cover"><img src="/assets/book-gold.webp" width="900" height="1401" alt="الغلاف الحقيقي للنسخة الخاصة بالطابع الذهبي" loading="lazy"></div></div><span class="edition-signature">نسخة موقّعة</span></div>
-        <div class="edition-copy"><span class="payment-label"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 9l9-5 9 5H3zM5 10v7m7-7v7m7-7v7M3 20h18"/></svg> تحويل بنكي قبل الشحن</span><h3>النسخة الخاصة</h3><p>نسخة للاحتفاظ بها أو إهدائها لمن تحب.</p><ul><li>توقيع الكاتب</li><li>تغليف مميز وإضافات خاصة</li></ul><p class="stock-label" data-stock="collector" hidden></p><div class="edition-purchase"><div class="price-row"><strong data-price="collector">349 د.م.</strong><small>ثمن النسخة</small></div><button class="button gold full" data-order="collector" disabled>سيتاح الطلب قريبًا</button></div></div>
+      <article class="edition collector" aria-labelledby="collector-title">
+        <button class="edition-visual edition-gallery-trigger" type="button" data-gallery="collector" aria-label="معاينة غلاف النسخة الخاصة">
+          <span class="book product-book"><span class="cover-frame clean-cover"><img src="/assets/book-gold.webp" width="900" height="1401" alt="الغلاف الحقيقي للنسخة الخاصة بالطابع الذهبي" loading="lazy"></span></span>
+          <span class="gallery-hint"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m14.5 14.5 5 5M10 7v6M7 10h6"/></svg> معاينة الغلاف</span>
+        </button>
+        <div class="edition-copy">
+          <div class="edition-heading"><h3 id="collector-title">النسخة الخاصة</h3><p class="price-row"><strong data-price="collector">349 درهم</strong></p></div>
+          <div class="payment-label"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 9l9-5 9 5H3zM5 10v7m7-7v7m7-7v7M3 20h18"/></svg> تحويل بنكي قبل الشحن</div>
+          <ul class="edition-benefits"><li>توقيع الكاتب</li><li>تغليف مميز وإضافات خاصة</li></ul>
+          <p class="stock-label" data-stock="collector" hidden></p>
+          <div class="edition-purchase"><button class="button gold full" data-order="collector" disabled>سيتاح الطلب قريبًا</button></div>
+        </div>
       </article>
     </div>
     <p class="subnote" id="price-provisional" hidden>أثمنة مبدئية قابلة للتعديل قبل فتح الطلبات.</p>
@@ -73,6 +91,11 @@
   </section>
 </main>
 <footer><div class="footer-inner"><a class="brand footer-brand" href="#top"><img src="/assets/mark.svg" alt="" width="44" height="44"><span><strong class="site-wordmark" lang="en" dir="ltr"><span class="wordmark-kicker">the author</span> <span class="wordmark-name">imad laabas</span></strong></span></a><p>الموقع الرسمي للكاتب عماد العباس</p><div><button class="nav-link" data-track>تتبع الطلب</button><a href="/admin/">فضاء الإدارة</a></div></div><p class="copyright">جميع الحقوق محفوظة © <span id="year">2026</span> <bdi lang="en" dir="ltr">the author imad laabas</bdi></p></footer>
+<dialog id="edition-gallery" class="edition-gallery cover-dialog" aria-labelledby="gallery-title">
+  <div class="dialog-head"><h2 id="gallery-title">معاينة الغلاف</h2><button class="icon-button" data-close aria-label="إغلاق المعاينة">×</button></div>
+  <div class="cover-tabs" aria-label="صور الرواية"><button type="button" data-photo="front" aria-pressed="true">الغلاف</button><button type="button" data-photo="both" aria-pressed="false">صورة النسختين</button></div>
+  <figure class="cover-gallery"><img id="gallery-image" src="/assets/book-classic.webp" width="768" height="1191" alt="الغلاف الأمامي للنسخة العادية" decoding="async"><figcaption id="gallery-caption">الغلاف الأمامي</figcaption></figure>
+</dialog>
 <dialog id="order-dialog" aria-labelledby="order-title"><div class="dialog-head"><h2 id="order-title" tabindex="-1">اطلب نسختك</h2><button class="icon-button" data-close aria-label="إغلاق">×</button></div><div id="order-body">
   <div class="order-summary"><div class="mini-cover clean-cover"><img id="order-cover" src="/assets/book-classic.webp" width="768" height="1191" alt=""></div><div><b id="selected-edition"></b><p id="selected-payment"></p><strong id="order-total" aria-live="polite">—</strong></div></div>
   <form id="order-form"><input type="hidden" name="edition"><fieldset class="edition-switch"><legend>اختر النسخة المناسبة لك</legend><div class="edition-options"><button type="button" data-switch-edition="classic" aria-pressed="false"><b>النسخة العادية</b><small>الدفع عند الاستلام</small></button><button type="button" data-switch-edition="collector" aria-pressed="false"><b>النسخة الخاصة</b><small>التحويل البنكي</small></button></div></fieldset><div class="form-grid"><div class="quantity-row"><label for="order-quantity">عدد النسخ</label><div class="quantity-control"><button type="button" id="quantity-minus" aria-label="إنقاص الكمية">−</button><input id="order-quantity" name="quantity" type="number" inputmode="numeric" min="1" max="10" value="1" required><button type="button" id="quantity-plus" aria-label="زيادة الكمية">+</button></div></div></div><h3 class="form-heading">معلومات التوصيل</h3><div class="form-grid"><label class="contact-name">الاسم الكامل<input name="name" autocomplete="name" required maxlength="100"></label><label>رقم الهاتف<input name="phone" autocomplete="tel" type="tel" inputmode="tel" required maxlength="20"></label><label>المدينة<input name="city" autocomplete="address-level2" required maxlength="100"></label><label class="wide">عنوان التوصيل<textarea name="address" autocomplete="street-address" required maxlength="500" rows="2"></textarea></label><details id="order-note" class="order-note"><summary>إضافة ملاحظة للطلب (اختياري)</summary><label><span class="sr-only">ملاحظة للطلب</span><textarea name="note" aria-label="ملاحظة للطلب" maxlength="500" rows="2"></textarea></label></details></div>
