@@ -5,7 +5,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 let angle = 0, lift = 0, frame, drag, destination = 0
 
 function paint() {
-  object.style.transform = `translateY(${lift}%) rotateZ(${-2 - lift * .24}deg) rotateX(${-4 + lift*.86}deg) rotateY(${angle - 23}deg)`
+  object.style.transform = `translateY(${lift}%) rotateZ(${1 + lift * .40}deg) rotateX(${-3 + lift*.92}deg) rotateY(${angle + 24}deg)`
 }
 
 function turn(target, duration = 460) {
@@ -32,24 +32,25 @@ book.addEventListener('pointerdown', e => {
   if (!e.isPrimary || e.button !== 0 || drag) return
   cancelAnimationFrame(frame)
   book.setPointerCapture(e.pointerId)
-  drag = {id:e.pointerId, x:e.clientX, start:angle, scale:180/book.offsetWidth}
+  drag = {id:e.pointerId, x:e.clientX, start:angle, time:e.timeStamp, scale:180/book.offsetWidth}
 })
 book.addEventListener('pointermove', e => {
   if (drag?.id !== e.pointerId) return
   const dx = e.clientX - drag.x
   if (Math.abs(dx) > 5) drag.moved = true
   if (!drag.moved) return
-  angle = drag.start + dx * drag.scale
+  angle = drag.start + Math.max(-180, Math.min(180, dx * drag.scale))
   if (!reduced.matches) paint()
 })
 function release(e) {
   if (drag?.id !== e.pointerId) return
   const delta = angle - drag.start
   const base = Math.round(drag.start / 180) * 180
-  const target = !drag.moved ? base + 180 : Math.abs(delta) > 32 ?
+  const fast = Math.abs(delta) > 14 && Math.abs(delta) / Math.max(1, e.timeStamp - drag.time) > .32
+  const target = !drag.moved ? base + 180 : (fast || Math.abs(delta) > 35) ?
     base + Math.sign(delta)*180 : Math.round(angle/180)*180
   drag = null
-  turn(e.type === 'pointerup' ? target : destination)
+  turn(e.type === 'pointerup' ? target : destination, fast ? 320 : 460)
 }
 for (const type of ['pointerup','pointercancel','lostpointercapture']) book.addEventListener(type, release)
 book.addEventListener('click', e => {
@@ -61,6 +62,6 @@ book.addEventListener('keydown', e => {
   if (!drag && !e.repeat) turn(destination + (e.key === 'ArrowLeft' ? -180 : 180))
 })
 reduced.addEventListener('change', () => { if (!drag) turn(destination) })
-angle = -48
-lift = 8
-turn(0, 1280)
+angle = 49
+lift = 9
+turn(0, 1380)
