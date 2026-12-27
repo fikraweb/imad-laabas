@@ -1,26 +1,25 @@
-# Imad Laabas — Watercolour editorial
+# The Lake / رحلة عبر الضباب
 
-## Design intent
-One novel, two editions. The supplied artwork and real gold-seal book are the visual identity, not a stock backdrop. Design mode: reading, persuasion and literary experience; administration is an operational surface.
+V7 review based on 9fd2b61. The RTL page opens with the actual golden edition. Its forest continues into the full unlettered watercolor behind the page. On wide screens the title occupies open sky opposite the book. On phones the book comes first. Native scrolling reveals the water, then a reading spread, paired editions, author, FAQ and footer. All three supplied covers remain intact.
 
-## System
-- Paper #edf0e7, mist #dbe8e2, evergreen #173c3c, leaf #315c52, gold #b99b52; gold is reserved for the primary invitation and special edition.
-- Noto Naskh Arabic for display and long-form reading; Noto Sans Arabic for navigation, prices, labels and forms. The exact English wordmark is preserved.
-- Hero: full-width misty artwork, one real 3D book and a restrained title. On mobile, book first, reading and order CTA below. No fake badges, reviews, decorative controls or autoplay.
-- Story: continuous original summary, paired with original watercolor landscape. Product editions: photographs of the actual book, clear pricing and different payment paths. FAQ, author, and footer use the same quiet palette.
-- Interaction: native scroll and dialogs, direct drag with reversible book rotation, keyboard alternatives, a single entrance, reduced-motion support, visible focus and 44px functional targets. No scroll hijacking.
-- Admin: same palette, dense and clear data, no decorative motion. Payment and order behavior preserved; actual sales remain disabled pending the owner's confirmed settings.
+## Visual system
 
-## Applied design guidance
-MotionSites (real assets, physical 3D and look-and-fix review), Frontend Design (editorial hierarchy), UI/UX Pro Max (responsive and accessible interface), Impeccable (craft floor and restraint), Emil design/animation skills (interruptibility, gestures, timing, performance and subtractive review), Vercel Web Interface Guidelines (semantic controls, state, keyboard and form review). React-specific skills are not applied to a lightweight static HTML/JS project.
+- Forest ink #102f35, deep forest #122f30, mist #f1f3f0 and seal gold #e2b956. Sampled watercolor sky #c7ebf2 and mist #dff7f6 remain in the actual background image. Gold is reserved for actions, prices and edition details.
+- Local Aref Ruqaa for titles, Noto Naskh Arabic for reading, Noto Sans Arabic for controls and the existing italic Latin signature. No tracking on Arabic. Reading leading 1.95. Outer gutter 5vw with a 1450px composition limit.
+- Book dimensions follow the supplied 900 × 1401 image. Thickness is 11.8% of width. A 1450ms cubic arrival settles at −25° yaw and −2° roll. Turns use 460ms and start from the painted angle. No idle loop. Reduced motion resolves immediately. Pointer capture follows horizontal motion while native vertical scrolling and pinch zoom stay available.
+- Public styling starts in lake.css and loads checkout.css. Legacy styles still support the admin. Catalog, demo conditions, order API and storage are unchanged.
 
-## V6.1 — author signature refinement
-- Cormorant Garamond was the first result from UI/UX Pro Max's offline `editorial literary refined serif` typography search. It is reserved for the exact lowercase English wordmark; Arabic retains its self-hosted Noto families. The two wordmark WOFFs are locally subset and licensed.
-- The generic generated design system was not adopted wholesale: the novel's original landscape defines its palette. The compatible guidance is minimal chrome, spacious hierarchy and one primary interaction, instead of a generic e-commerce nav.
-- The gold-line `il` monogram is an original vector, inspired by author initials; no claim that it is the author's actual handwritten signature.
-- Desktop and mobile use logo and name left, menu right. The same signature appears inside the native menu, footer, and admin. Scroll progress remains subtle; sticky nav respects actual header height. Maintain keyboard access, visible focus, RTL alignment, reduced-motion alternatives and large tap targets.
+## Reference study and skills
 
-## V6.2 — checkout experience
-Applied UI/UX Pro Max offline searches for multi-step form checkout and inline validation; the focused results recommend progress indicators, associated labels, inline and focusable error summaries, and preservation of entered values. The implemented Arabic RTL checkout has three steps: edition and quantity, delivery details, and review/confirmation. It preserves the existing data contract, calculates the displayed total, and the backend rejects a stale reviewed total rather than charging a changed amount. Accessible focus and native dialog controls; restrained motion; responsive summary and visible payment path.
+Desktop and phone screenshots informed the book-first sequence and minimal header from Eloise Leclair, restrained reading rhythm and direct edition choices from both Miquel Reina pages, typography hierarchy from Salt & Stone and a continuous illustrated setting from Almost Something. Reference imagery remains outside the site.
 
-The price values are explicitly provisional. The production public preview is read-only synthetic delivery data and local-only success (no order request is sent). Genuine orders remain disabled at the API until the owner saves final prices, delivery and bank details and activates the store. The local preview can still place demo orders in a separate database through the complete checkout and display them in the admin panel. No real customer data or bank details are introduced.
+- motionsites-web-builder supplied the Folio physical book and shelf-depth ideas. The implementation uses six CSS faces and a grounded shadow. frontend-design and impeccable guided the reading spread, responsive type, artwork masks and screenshot critique. The synopsis title now sits above the mountain mask.
+- ui-ux-pro-max local CSV and quick reference guidance informed the single main action, clear payment labels and responsive navigation. Python was unavailable. web-design-guidelines informed keyboard access, visible focus, intrinsic image dimensions and form review.
+- emil-design-eng, animate, animation-vocabulary and choreograph informed the single eased arrival. find-animation-opportunities and remove-animations narrowed motion to the book and control responses. animation-performance and fix-layout-shift informed transform-only book motion and reserved image space.
+- gestures, interrupt-ui, improve-animations and review-animations informed pointer cancellation, drag interruption, keyboard flipping, reduced motion and touch scroll checks.
+
+## Review
+
+Chrome viewport captures at 1440×900, 1366×768, 1024×768, 768×1024, 390×844, 375×667 and 320×568. CTA visible and no horizontal page overflow at each size. Text-free screenshot sampling under the header, title, byline, tagline and hint gave a minimum 4.7 to 1 ratio against forest ink. This is a targeted check, not a complete accessibility audit.
+
+The local QA run exercised both demo paths with synthetic read-only fields and zero POST requests. A separate in-memory preview verified required fields, quantity two, totals of 598 and 698 DH, both orders in admin, tracking and a test receipt upload. No live infrastructure was used.

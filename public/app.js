@@ -32,7 +32,7 @@ function renderConfig(){
  const provisional=$('#price-provisional');if(provisional)provisional.hidden=!cfg.prices_provisional;
  $$('[data-price]').forEach(x=>{const p=priceFor(x.dataset.price);x.textContent=p?new Intl.NumberFormat('ar-MA',{maximumFractionDigits:2}).format(p/100)+' درهم':'يُحدّد لاحقًا'});
  $$('[data-order]').forEach(b=>{const edition=b.dataset.order,stock=stockFor(edition),ready=editionReady(edition);b.disabled=!ready;b.textContent=stock===0?'نفدت النسخة':ready?'اطلب الآن':'سيتاح الطلب قريبًا';
- b.setAttribute('aria-label',ready?(isDemo?'جرب طلب ':'اطلب الآن: ')+names[edition]:b.textContent+' - '+names[edition]);
+ b.setAttribute('aria-label',ready?(isDemo?'اطلب الآن، تجربة طلب ':'اطلب الآن: ')+names[edition]:b.textContent+' - '+names[edition]);
  let note=b.parentElement.querySelector('.demo-cta-note');if(!note){note=el('span',null,'demo-cta-note');b.after(note)}note.textContent='تجربة الطلب فقط';note.hidden=!(isDemo&&ready)});
  $$('[data-stock]').forEach(x=>{const stock=stockFor(x.dataset.stock);x.hidden=stock===null;if(stock!==null)x.textContent=stock===0?'نفدت النسخة':stock<=5?'تبقّى '+stock+' نسخة':'متوفرة في المخزون';x.classList.toggle('stock-low',stock!==null&&stock<=5)});
  const shipNote=$('#price-provisional')?.nextElementSibling;if(shipNote?.classList.contains('subnote'))shipNote.textContent=isDemo?'التوصيل والأثمنة النهائية تُحدد قبل فتح الطلبات.':'يُعرض المجموع وتكاليف التوصيل قبل تأكيد الطلب.';

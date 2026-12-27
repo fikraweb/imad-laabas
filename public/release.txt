@@ -1,1 +1,1 @@
-V6.2 — Three-step checkout and order review, provisional-price demo without live order submission, existing admin integration.
+V7 — The Lake | Local visual review. Existing three-step checkout and provisional-price demo.
