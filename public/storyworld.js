@@ -5,7 +5,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 let angle = 0, lift = 0, frame, drag, destination = 0
 
 function paint() {
-  object.style.transform = `translateY(${lift}%) rotateZ(${-2 - lift * .24}deg) rotateX(-4deg) rotateY(${angle - 25}deg)`
+  object.style.transform = `translateY(${lift}%) rotateZ(${-2 - lift * .24}deg) rotateX(${-4 + lift*.86}deg) rotateY(${angle - 23}deg)`
 }
 
 function turn(target, duration = 460) {
@@ -61,6 +61,6 @@ book.addEventListener('keydown', e => {
   if (!drag && !e.repeat) turn(destination + (e.key === 'ArrowLeft' ? -180 : 180))
 })
 reduced.addEventListener('change', () => { if (!drag) turn(destination) })
-angle = -52
-lift = 9
-turn(0, 1450)
+angle = -48
+lift = 8
+turn(0, 1280)

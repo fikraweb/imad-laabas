@@ -84,22 +84,22 @@ body:has(dialog[open]){overflow:hidden}
 .button{display:inline-flex;align-items:center;justify-content:center;gap:1rem;padding:.65rem 2rem;min-height:52px;background:var(--ink);color:var(--paper);font-weight:bold;border-radius:4px;transition:background-color .16s}
 .gold,.hero .button{background:var(--gold);color:#102729}
 .full{width:100%}
-.hero{background:url('/assets/cover-art.webp') center top/100% 100% no-repeat;position:relative;isolation:isolate}
+.hero{background:url('/assets/cover-art.webp') center top/cover no-repeat;position:relative;isolation:isolate;overflow:clip}
 .hero-inner{min-height:max(670px,100svh);display:grid;grid-template-columns:47% 53%;align-items:center;padding:6rem var(--gutter) 2rem;max-width:1750px;margin:auto}
-.hero:after{content:"";display:block;height:max(290px,42svh);background:linear-gradient(transparent 64%,var(--paper))}
-.hero-copy{text-align:center;align-self:center;margin-bottom:10vh}
+.hero:after{content:"";display:block;height:max(260px,34svh);background:linear-gradient(transparent 59%,var(--paper))}
+.hero-copy{text-align:center;align-self:center;margin-bottom:13vh}
 .byline,.hero-statement{font:clamp(20px,2vw,30px)/1.8 Naskh;margin:auto}
 .byline:before,.byline:after{content:"";display:inline-block;width:2em;border-top:1px solid;vertical-align:middle;margin:0 .7em}
-h1{font:700 min(4.7vw,8.4svh,76px)/1.52 Ruqaa,Naskh;margin:.22em auto .48em}
+h1{font:700 min(4.95vw,8.1svh,79px)/1.52 Ruqaa,Naskh;margin:.22em auto .48em}
 h1 span{display:block}
 h1 span:first-child{font-size:1.3em}
-.hero .button{margin-top:1.5rem;min-width:210px;box-shadow:0 6px 14px #38250620}
+.hero .button{margin-top:1.3rem;min-width:230px;box-shadow:inset 0 0 0 4px var(--gold),inset 0 0 0 5px #79571f80,0 7px 20px #38250622;position:relative;overflow:hidden;border-radius:2px}
 .hero .button:after{content:"";width:9px;height:9px;transform:translateY(-2px) rotate(45deg);border:solid currentColor;border-width:0 0 2px 2px}
-.hero-book{position:relative;justify-self:center;--width:min(34vw,43svh,490px)}
+.hero-book{position:relative;justify-self:center;--width:min(35vw,45svh,505px)}
 .book-main{margin:auto;width:var(--width);aspect-ratio:900/1401;perspective:1700px;touch-action:pan-y pinch-zoom;cursor:grab;user-select:none;position:relative}
 .book-main:active{cursor:grabbing}
 .book-main:before{content:"";position:absolute;bottom:-5%;width:117%;left:-10%;height:9%;background:radial-gradient(ellipse,#102826d6,transparent 69%);transform:rotate(-3deg)}
-.book-object{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateZ(-2deg) rotateX(-4deg) rotateY(-25deg);--half:calc(var(--width)*.059);pointer-events:none}
+.book-object{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateZ(-2deg) rotateX(-4deg) rotateY(-23deg);--half:calc(var(--width)*.059);pointer-events:none}
 .book-object>*{position:absolute;backface-visibility:hidden}
 .book-face{inset:0}
 .cover-frame img{width:100%;height:auto}
@@ -109,11 +109,35 @@ h1 span:first-child{font-size:1.3em}
 .book-binding{left:calc(100% - var(--half));transform:rotateY(90deg);background:linear-gradient(90deg,#253837,#4a605c 30%,#203536)}
 .book-top,.book-bottom{width:100%;height:calc(2 * var(--half));top:calc(0px - var(--half));transform:rotateX(90deg);background:#ddd4c3}
 .book-bottom{top:calc(100% - var(--half));transform:rotateX(-90deg)}
-.book-hint{margin:2.35rem auto 0;justify-content:center;font-size:13px;color:var(--ink);background:#eef5efeb;width:fit-content;padding:.15em .85em;border-radius:2px}
+.book-hint{margin:2rem auto 0;justify-content:center;font-size:13px;color:var(--ink);background:#eef5eff0;width:fit-content;padding:.26em 1em;border-radius:6px}
 .section{padding:clamp(60px,8vw,130px) var(--gutter)}
 .story,.author{display:grid;grid-template-columns:1fr 1.65fr;gap:6vw;align-items:start}
-.story-landscape{grid-area:1/1;align-self:stretch;background:url('/assets/mountains.webp') center bottom/cover;mask-image:linear-gradient(black 88%,transparent),linear-gradient(90deg,transparent,black 12% 88%,transparent);mask-composite:intersect}
+.story-landscape{grid-area:1/1;align-self:start;height:clamp(380px,40vw,620px);background:url('/assets/mountains.webp') center bottom/cover;mask-image:linear-gradient(black 88%,transparent),linear-gradient(90deg,transparent,black 12% 88%,transparent);mask-composite:intersect}
 .story-landscape img{display:none}
+@media(min-width:851px){
+  .story{padding-block:clamp(60px,6vw,95px);position:relative}
+  .story-landscape{align-self:stretch;margin-right:-5vw;height:auto;mask-image:linear-gradient(to left,black 58%,transparent),linear-gradient(transparent,black 25% 89%,transparent);background-size:auto 170%}
+  .story h2{margin-top:3rem}
+  .hero-book{padding-bottom:1rem}
+  .menu-toggle{border-block-end:1px solid #102f3560;gap:1rem}
+  .book-hint{font-size:14px}
+}
+.edition-copy{display:flex;flex-direction:column;align-self:stretch}
+.edition-purchase{margin-top:auto;padding-top:.8rem}
+.edition-heading{margin:.6rem 0}
+.edition-format{color:#e1e9df}
+.edition .payment-label{margin-bottom:.4rem}
+.edition-visual{align-self:center}
+.edition-copy h3{font-size:clamp(1.8rem,2.7vw,2.8rem)}
+.edition .button{box-shadow:inset 0 0 0 4px #ffffff32,inset 0 0 0 5px #102f3550}
+@media(max-width:1100px) and (min-width:651px){
+  .edition-copy{flex:1}
+}
+@media(max-width:650px){
+  .edition-purchase{padding-top:0}
+  .edition-copy h3{font-size:1.55rem}
+}
+
 .story-copy{position:relative;grid-column:1/-1;grid-row:1;display:grid;grid-template-columns:1fr 1.65fr;gap:6vw}
 .synopsis-text,.author-copy p,.faq p{font:clamp(20px,1.65vw,26px)/1.95 Naskh}
 .synopsis-text p+p,.author-copy p{margin-top:1em}
@@ -135,7 +159,7 @@ h2{font:700 clamp(36px,4vw,64px)/1.5 Ruqaa,Naskh}
 .edition .primary{background:var(--paper);color:var(--ink)}
 .author{align-items:center;grid-template-columns:1fr 1fr}
 .author-art{order:2}
-.author img{width:100%;height:clamp(350px,36vw,620px);object-fit:cover;object-position:center 80%;border-radius:50% 50% 0 0}
+.author img{width:100%;height:clamp(350px,36vw,620px);object-fit:cover;object-position:center 80%;border-radius:50% 50% 0 0;outline:1px solid #916f37;outline-offset:8px}
 .author h3{margin-top:1rem;font-weight:400}
 .faq{border-top:1px solid var(--line)}
 .faq-list{max-width:840px;margin:2rem auto 0}
@@ -149,6 +173,38 @@ footer{padding:3rem var(--gutter);font-size:14px}
 .cover-gallery img{height:min(54dvh,540px);width:100%;object-fit:contain;margin:1rem auto}
 .cover-tabs button{padding:0 .6rem}
 .cover-tabs [aria-pressed=true]{border-bottom:2px solid}
+/* Two crops of the same original watercolor. The horizon moves independently. */
+.shore{position:absolute;inset:auto 0 0;height:69%;z-index:-1;
+  background:url('/assets/cover-art.webp') center bottom/100% 147% no-repeat;
+  mask-image:linear-gradient(transparent,black 35%)}
+.lake-sign{width:clamp(72px,7vw,105px);display:block;color:#785721;margin:0 auto 1rem}
+.hero .button:before{content:"";position:absolute;inset:0 auto 0 0;width:36%;pointer-events:none;
+  background:linear-gradient(100deg,transparent,#fff9cf94,transparent);transform:translateX(-120%)}
+.editions h2,.editions .edition-benefits li::marker{color:#ecd196}
+.edition-visual img{transition:transform .28s var(--ease)}
+.story h2{align-self:start}
+@keyframes mist-in{
+  from{opacity:.3;filter:blur(4px);transform:translateY(9px)}
+  to{opacity:1;filter:none;transform:none}
+}
+@keyframes glint{to{transform:translateX(320%)}}
+@keyframes drift{to{transform:translateY(7svh) scale(.94) rotate(2deg)}}
+@keyframes approach{from{transform:translateY(4svh)}to{transform:none}}
+@media(prefers-reduced-motion:no-preference){
+  .hero-copy h1{animation:mist-in .62s .08s var(--ease) backwards}
+  .hero .button:before{animation:glint .75s 1.05s var(--ease)}
+  .hero .button:focus-visible:before{animation:glint .55s var(--ease)}
+  @supports (animation-timeline:view()){
+    .hero{view-timeline-name:--journey}
+    .hero-book,.shore{animation:drift linear both;animation-timeline:--journey;animation-range:exit-crossing 0% exit-crossing 64%}
+    .shore{animation-name:approach;animation-range:entry-crossing 70% exit-crossing 50%}
+    .author-art,.story-landscape{animation:approach linear both;animation-timeline:view();animation-range:entry 0% entry 85%}
+  }
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .edition-visual:hover img{transform:translateY(-5px) rotate(-1deg)}
+  .hero .button:hover:before{animation:glint .56s var(--ease) reverse}
+}
 @media(hover:hover){
   .button:not(:disabled):hover{background:#f6d680;color:#102729}
   #main-nav a:hover,footer a:hover,.nav-link:hover{text-decoration:underline}
@@ -164,18 +220,19 @@ footer{padding:3rem var(--gutter);font-size:14px}
 @media(max-width:850px){
   .site-header,.navigation-header{padding:10px 5%}
   .navigation-dialog{padding:0}
+  .shore,.lake-sign{display:none}
   .hero{background-size:100% min(68svh,calc(94vw + 150px));background-color:var(--paper)}
   .hero:after{position:absolute;inset:0 0 auto;height:min(68svh,calc(94vw + 150px));background:linear-gradient(transparent 72%,var(--paper));z-index:-1}
   .hero-inner{display:flex;flex-direction:column;min-height:auto;padding:74px 3% 44px}
   .hero-book{--width:min(61vw,30svh,340px)}
-  .book-hint{margin-top:1rem}
+  .book-hint{margin-top:.82rem;padding:.15em 1em}
   .hero-copy{margin:.5rem 0 0}
   .byline{font-size:17px}
   h1{font-size:min(12.2vw,52px);line-height:1.45;margin:.1em auto .32em}
   .hero-statement{font-size:clamp(17px,5vw,24px)}
   .hero .button{margin-top:.58rem;width:min(80vw,340px)}
   .story,.story-copy,.author{display:block}
-  .story{position:relative;padding-bottom:44vw}
+  .story{position:relative;overflow:clip;padding-bottom:44vw}
   .story-landscape{mask-image:linear-gradient(black 88%,transparent);mask-composite:add;position:absolute;inset:auto 0 0;height:43vw;background-size:100% auto}
   .story h2,.author h2{text-align:center;margin-bottom:1rem}
   .author img{height:64vw;margin-bottom:1.6rem}

@@ -1,0 +1,71 @@
+[
+  {
+    "name": "magic-ui",
+    "repo": "magicuidesign/magicui",
+    "rev": "280ec235722a0744c1e2f1d258c9d7b38e90d5e8",
+    "folder": "skills/magic-ui/",
+    "files": {
+      "SKILL.md": "fbf19e9a517e93bbdbbb05f2bbe68fd9b136c503",
+      "references/components.md": "74c5f739bf043a9bd8d9e34b6b3b5842479d5c6b",
+      "LICENSE.md": "30efc351ba9c469535dc012930ba6ee30c23f957",
+      "references/recipes.md": "9d09bf9229b67d4fc2c2c9c57a83e64b14bc9f43"
+    }
+  },
+  {
+    "name": "gsap-core",
+    "repo": "greensock/gsap-skills",
+    "rev": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+    "folder": "skills/gsap-core/",
+    "files": {
+      "SKILL.md": "98639432f4112b664aa5e53cf5d8ea1a4697eff9",
+      "LICENSE": "fa2fe218371ee47b741db9d0fa7cf17cddc03eb8"
+    }
+  },
+  {
+    "name": "gsap-performance",
+    "repo": "greensock/gsap-skills",
+    "rev": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+    "folder": "skills/gsap-performance/",
+    "files": {
+      "LICENSE": "fa2fe218371ee47b741db9d0fa7cf17cddc03eb8",
+      "SKILL.md": "05792acf5b0ea7fd30042cdc5e91282e8e047898"
+    }
+  },
+  {
+    "name": "gsap-timeline",
+    "repo": "greensock/gsap-skills",
+    "rev": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+    "folder": "skills/gsap-timeline/",
+    "files": {
+      "LICENSE": "fa2fe218371ee47b741db9d0fa7cf17cddc03eb8",
+      "SKILL.md": "1fed372b0e5276b2a207d80bc23f81180a0dff55"
+    }
+  },
+  {
+    "name": "gsap-scrolltrigger",
+    "repo": "greensock/gsap-skills",
+    "rev": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+    "folder": "skills/gsap-scrolltrigger/",
+    "files": {
+      "LICENSE": "fa2fe218371ee47b741db9d0fa7cf17cddc03eb8",
+      "SKILL.md": "6d8c09f2136c108595c9e0db859c4a39460e99cf"
+    }
+  },
+  {
+    "name": "playwright",
+    "repo": "openai/skills",
+    "rev": "49f948faa9258a0c61caceaf225e179651397431",
+    "folder": "skills/.curated/playwright/",
+    "files": {
+      "NOTICE.txt": "f3a1933ff01c4402bc4210aa30ae4a52aa23c05f",
+      "agents/openai.yaml": "e74575e62f7c0e4b2b825de3cae2062a483fadd4",
+      "SKILL.md": "77c01afb31aa602d0b002ae2438c2b67f0335fcb",
+      "LICENSE.txt": "cefe596afef12e19a8e5e923f1a04c7da3188760",
+      "assets/playwright.png": "c651868b94ffbed29cf5e6a07a5f6ced79edbd51",
+      "scripts/playwright_cli.sh": "51fabc65500efd877d2c3de36b19b48b733ebb15",
+      "assets/playwright-small.svg": "bf694d6611157cf88d478ee8e26004b3bfb5b3c2",
+      "references/workflows.md": "ffd45c0d8249fe1a3766f9745b75154112d04d87",
+      "references/cli.md": "ec0b4e1aca28021a493ba84ce67489bd8ef9e876"
+    }
+  }
+]

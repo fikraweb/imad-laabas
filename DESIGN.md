@@ -23,3 +23,24 @@ Desktop and phone screenshots informed the book-first sequence and minimal heade
 Chrome viewport captures at 1440×900, 1366×768, 1024×768, 768×1024, 390×844, 375×667 and 320×568. CTA visible and no horizontal page overflow at each size. Text-free screenshot sampling under the header, title, byline, tagline and hint gave a minimum 4.7 to 1 ratio against forest ink. This is a targeted check, not a complete accessibility audit.
 
 The local QA run exercised both demo paths with synthetic read-only fields and zero POST requests. A separate in-memory preview verified required fields, quantity two, totals of 598 and 698 DH, both orders in admin, tracking and a test receipt upload. No live infrastructure was used.
+
+## V8 local review
+
+Base fc71272. Compared a centered book with the title split across the spread against a right-hand book and a continuous two-line title. The second keeps the Arabic phrase together, preserves a clear route to the CTA and lets the watercolor frame the cover.
+
+The original art supplies the sky and a separate shoreline crop. A small drawn lake mark and an inset rule echo the seal. The title clears from mist over 620ms. The arrival changes pitch and yaw for 1280ms. One pass of light crosses the button. Browser view timelines move the shoreline and book at different rates without capturing scroll. Unsupported browsers keep a static composition. Reduced motion skips these effects. The existing hand-controlled rotation remains independent of scroll.
+
+### Skill inventory and provenance
+
+No matching project or cloud skills were present before installation. The six project-local manifests, references, assets, notices and licenses are pinned in .agents/skills/sources.json, with the upstream Git blob ID for every file. No global installation or third-party installer was run.
+
+- magic-ui from magicuidesign/magicui at 280ec235722a0744c1e2f1d258c9d7b38e90d5e8. Applied the blur-fade and shiny-button principles in native CSS.
+- gsap-core, gsap-timeline, gsap-scrolltrigger and gsap-performance from greensock/gsap-skills at aed9cfd3277740755f6bfc1155c7aa645403b760. Applied reduced-motion conditions, overlapping timing, bounded scroll ranges and transform-only scrolling. No GSAP runtime needed.
+- playwright from openai/skills at 49f948faa9258a0c61caceaf225e179651397431. Used the real-browser workflow with the existing local playwright-core and Chrome, avoiding the wrapper's unpinned npx download.
+- Reused MotionSites for depth, UI UX Pro Max for touch and contrast, frontend-design and Impeccable for composition comparison, Emil for interruptibility, and Vercel web-design-guidelines for keyboard and motion review.
+
+### V8 checks
+
+Seven Chrome sizes from 320×568 to 1440×900. Fixed mobile artwork overflow, low hint contrast and mountain placement. No horizontal overflow. Lowest sampled hero text contrast 4.7 to 1. Local Chrome sample LCP 628ms mobile and 280ms desktop, CLS below 0.002 on both. Short startup tasks reached 95ms. These are local observations, not field measurements.
+
+Both read-only demo paths completed without POSTs at widths 390 and 1366. A separate in-memory preview tested validation, both quantities of two, order review, tracking, receipt upload and admin login at both sizes. No storefront console errors. The signed-out admin initially receives its existing 401 on session detection. All 12 tests passed. The static app has no build script. Hardware phones and non-Chromium browsers remain unverified.
