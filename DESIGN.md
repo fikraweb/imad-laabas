@@ -22,7 +22,7 @@ Desktop and phone screenshots informed the book-first sequence and minimal heade
 
 Chrome viewport captures at 1440×900, 1366×768, 1024×768, 768×1024, 390×844, 375×667 and 320×568. CTA visible and no horizontal page overflow at each size. Text-free screenshot sampling under the header, title, byline, tagline and hint gave a minimum 4.7 to 1 ratio against forest ink. This is a targeted check, not a complete accessibility audit.
 
-The local QA run exercised both demo paths with synthetic read-only fields and zero POST requests. A separate in-memory preview verified required fields, quantity two, totals of 598 and 698 DH, both orders in admin, tracking and a test receipt upload. No live infrastructure was used.
+The local QA run exercised both demo paths with synthetic read-only fields and zero POST requests. A separate in-memory preview verified required fields, quantity two, the original two-copy totals, both orders in admin, tracking and a test receipt upload. No live infrastructure was used.
 
 ## V8 local review
 
@@ -52,3 +52,15 @@ Private worktree based directly on 55377e3d47c71808d12dd42dae4d2ffca8d4218c. The
 MotionSites and frontend-design informed the watercolor depth and the opening book. Impeccable guided removal of a repeated mobile forest and adjustment of the grounded shadow. UI UX Pro Max and Vercel guidelines informed tap targets, contrast, focus and the checkout checks. Emil informed interruptible flicks. The Magic UI reveal and GSAP core, timeline, ScrollTrigger and performance patterns use native CSS and JS. Arrival lasts 1380ms. Fast flicks settle in 320ms. View timelines run on native scroll with static fallback and reduced motion.
 
 Playwright Chrome checked seven viewport sizes from 320 to 1440, image loading, CTA fit, touch swipe, native scrolling, keyboard navigation and reduced motion. Sampled contrast at hero text positions reached at least 6.3 to 1. Local LCP samples were 864ms mobile and 472ms desktop. Layout shift stayed below 0.002. Startup tasks reached 147ms. Both editions completed in read-only demo at 320, 390 and 1366 without POSTs. Twelve repository tests passed. Local admin entry returned 200. No live services were tested. Offline HTML embeds the catalog and assets and omits administration and tracking. Hardware phones and other browsers remain unverified.
+
+## V10.1 — Éditions
+
+Two real covers, included delivery and distinct payment paths. Default prices are 120 and 220 DH. Two copies total 240 and 440 DH. Historical order snapshots are read as recorded. The preview remains demo-only.
+
+### V10.1 • édition et mouvement
+- MotionSites et frontend-design — le livre reste le premier geste. Une seule entrée des deux cartes au fil du défilement natif, sans épinglage.
+- GSAP Core, Timeline, ScrollTrigger et Performance — séquence 550/720 ms, décalage de 85 ms uniquement pour les cartes arrivant ensemble, transform et opacité. Implémentation CSS + IntersectionObserver, sans dépendance GSAP.
+- Magic UI et Emil — reflet à la demande sur le bouton, pression à 98 %, volet du formulaire en 185 ms. Aucun texte animé séparément.
+- UI UX Pro Max, Impeccable et Vercel Web Interface Guidelines — comparaison RTL, une colonne sur téléphone, montant avant les avantages, focus visible et mouvement réduit.
+- Playwright — Chrome, gestes tactiles et clavier, panier démo, administration SQLite isolée.
+- PDF — face gauche de couv Imaddddd.pdf, sceau découpé du visuel fourni et verso redaa.pdf. Sources conservées hors dépôt.

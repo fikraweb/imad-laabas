@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const money=v=>new Intl.NumberFormat('ar-MA',{style:'decimal',maximumFractionDigits:2}).format(v/100)+' د.م.';
-const names={classic:'النسخة العادية',collector:'النسخة الخاصة'};
+const names={classic:'النسخة العادية',collector:'نسخة الكاتب'};
 const statuses={new:'تم تسجيل الطلب',awaiting_transfer:'في انتظار التحويل البنكي',transfer_submitted:'في انتظار التحقق من التحويل',confirmed:'تم تأكيد الطلب',shipped:'تم الشحن',delivered:'تم التسليم',cancelled:'تم الإلغاء'};
 let cfg=null,selected=null,toastTimer,trackContext=null;
 async function api(path,opts={}){let response=await fetch(path,{...opts,headers:{...(opts.body instanceof FormData?{}:{'content-type':'application/json'}),...(opts.headers||{})}});let data;try{data=await response.json()}catch{throw new Error('تعذر الاتصال بالخادم. حاول مجددًا.')}if(!response.ok)throw new Error(data.error||'تعذر إتمام العملية.');return data}
@@ -21,21 +21,20 @@ function stockFor(v){return cfg?.products?.[v]?.stock??null}
 // Public preview stays in the browser when the seller has not confirmed prices.
 // The production server still requires orders_enabled and complete payment settings.
 let currentStep=0,publicDemo=false,orderSubmitting=false;
-const orderForm=$('#order-form'),orderDialog=$('#order-dialog'),deliveryKeys=['name','phone','city','address','note'];
-const fieldLabels={name:'الاسم الكامل',phone:'رقم الهاتف',city:'المدينة',address:'عنوان التوصيل',note:'الملاحظة'};
-const sampleData={name:'اسم تجريبي',phone:'0600000000',city:'مدينة تجريبية',address:'عنوان تجريبي لا يستخدم للتوصيل',note:'ملاحظة تجريبية'};
+const orderForm=$('#order-form'),orderDialog=$('#order-dialog'),deliveryKeys=['name','phone','city','address','dedication','note'];
+const fieldLabels={dedication:'اسم الإهداء',name:'الاسم الكامل',phone:'رقم الهاتف',city:'المدينة',address:'عنوان التوصيل',note:'الملاحظة'};
+const sampleData={dedication:'',name:'اسم تجريبي',phone:'0600000000',city:'مدينة تجريبية',address:'عنوان تجريبي لا يستخدم للتوصيل',note:'ملاحظة تجريبية'};
 function demoAvailable(){return Boolean(cfg&&!cfg.canOrder&&cfg.prices_provisional)}
 function editionReady(edition){return Boolean(cfg&&(cfg.canOrder||demoAvailable())&&priceFor(edition)>0&&stockFor(edition)!==0)}
 function renderConfig(){
  const preview=$('#preview-note'),isDemo=demoAvailable();preview.hidden=!(cfg.preview||isDemo);
- preview.textContent=cfg.preview?'معاينة محلية؛ الطلبات هنا تجريبية ومنفصلة عن البيع الحقيقي.':'الأثمنة تجريبية. يمكنك تجربة نموذج الطلب دون تسجيل طلب حقيقي أو بيانات شخصية.';
+ preview.textContent=cfg.preview?'معاينة محلية؛ الطلبات هنا تجريبية ومنفصلة عن البيع الحقيقي.':'الطلب متاح للتجربة فقط. لا تُحفظ بيانات ولا تُحصّل مبالغ.';
  const provisional=$('#price-provisional');if(provisional)provisional.hidden=!cfg.prices_provisional;
  $$('[data-price]').forEach(x=>{const p=priceFor(x.dataset.price);x.textContent=p?new Intl.NumberFormat('ar-MA',{maximumFractionDigits:2}).format(p/100)+' درهم':'يُحدّد لاحقًا'});
  $$('[data-order]').forEach(b=>{const edition=b.dataset.order,stock=stockFor(edition),ready=editionReady(edition);b.disabled=!ready;b.textContent=stock===0?'نفدت النسخة':ready?'اطلب الآن':'سيتاح الطلب قريبًا';
  b.setAttribute('aria-label',ready?(isDemo?'اطلب الآن، تجربة طلب ':'اطلب الآن: ')+names[edition]:b.textContent+' - '+names[edition]);
- let note=b.parentElement.querySelector('.demo-cta-note');if(!note){note=el('span',null,'demo-cta-note');b.after(note)}note.textContent='تجربة الطلب فقط';note.hidden=!(isDemo&&ready)});
+});
  $$('[data-stock]').forEach(x=>{const stock=stockFor(x.dataset.stock);x.hidden=stock===null;if(stock!==null)x.textContent=stock===0?'نفدت النسخة':stock<=5?'تبقّى '+stock+' نسخة':'متوفرة في المخزون';x.classList.toggle('stock-low',stock!==null&&stock<=5)});
- const shipNote=$('#price-provisional')?.nextElementSibling;if(shipNote?.classList.contains('subnote'))shipNote.textContent=isDemo?'التوصيل والأثمنة النهائية تُحدد قبل فتح الطلبات.':'يُعرض المجموع وتكاليف التوصيل قبل تأكيد الطلب.';
 }
 async function loadConfig(){try{cfg=await api('/api/catalog');renderConfig()}catch(e){$$('[data-price]').forEach(x=>x.textContent='يُحدّد لاحقًا');$$('[data-order]').forEach(b=>{b.disabled=true;b.textContent='تعذر تحميل معلومات الطلب'});notify('تعذر تحميل معلومات الطلب. أعد تحميل الصفحة.')}}loadConfig();
 function maxQuantity(){return Math.max(1,Math.min(10,stockFor(selected)??10))}
@@ -43,7 +42,7 @@ function quantityValue(){const q=Number(orderForm.elements.quantity.value);retur
 function recalc(){
  const q=quantityValue(),p=priceFor(selected)||0,ship=cfg?.shipping??0;
  $('#subtotal').textContent=money(p*q);
- $('#shipping').textContent=publicDemo&&ship===0?'يحدد لاحقًا':ship?money(ship):'مجانًا';
+ $('#shipping').textContent=ship?money(ship):'متضمن في السعر';
  const totalLabel=money(p*q+ship);
  $('#total').textContent=totalLabel;$('#order-total').textContent=(publicDemo?'المجموع التجريبي: ':'المجموع: ')+totalLabel;
  $('#summary-quantity').textContent=q===1?'نسخة واحدة':q===2?'نسختان':q+' نسخ';
@@ -61,6 +60,7 @@ function setOrderEdition(edition){
 }
 function validationMessage(key){
  const value=orderForm.elements[key].value.trim();
+ if(key==='dedication'&&/[<>\p{Cc}\p{Cf}]/u.test(value))return 'أدخل اسمًا صالحًا للإهداء.';
  if(key==='name'&&value.length<2)return 'يرجى إدخال الاسم الكامل.';
  if(key==='phone'){
   const phone=value.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)-(c.charCodeAt(0)>=0x6f0?0x6f0:0x660))).replace(/[\s()-]/g,'');
@@ -91,7 +91,13 @@ deliveryKeys.forEach(key=>{
  const f=orderForm.elements[key];f.addEventListener('blur',()=>{if(!publicDemo&&f.value.trim())validateField(key)});
  f.addEventListener('input',()=>{if(f.getAttribute('aria-invalid')==='true')validateField(key);clearFieldSummary()});
 });
+$('#sample-gift').onclick=()=>{
+ const input=$('#dedication');
+ input.value=input.value?'':'اسم تجريبي';
+ $('#sample-gift').textContent=input.value?'حذف الاسم التجريبي':'تجربة اسم افتراضي للإهداء';
+};
 function updateReview(){
+ $('#review-recipient').textContent=$('#recipient').selectedOptions[0].textContent;
  for(const k of deliveryKeys){const node=$('#review-'+k);if(node)node.textContent=orderForm.elements[k].value.trim()||'—';}
  $('#review-note-row').hidden=!orderForm.elements.note.value.trim();
  recalc();
@@ -115,7 +121,7 @@ function nextStep(){
 function openOrder(edition){
  if(!editionReady(edition)||orderSubmitting)return;
  publicDemo=demoAvailable();$('#order-body').hidden=false;$('#order-success').hidden=true;$('#order-success').replaceChildren();
- orderForm.reset();$('#order-note').open=false;orderForm.elements.quantity.value=1;
+ orderForm.reset();$('#sample-gift').hidden=!publicDemo;$('#sample-gift').textContent='تجربة اسم افتراضي للإهداء';$('#order-note').open=false;orderForm.elements.quantity.value=1;
  clearFieldSummary();
  deliveryKeys.forEach(key=>{const f=orderForm.elements[key];f.readOnly=publicDemo;f.value=publicDemo?sampleData[key]:'';f.removeAttribute('aria-invalid');const error=$('#'+key+'-error');if(error)error.textContent=''});
  $('#checkout-mode').hidden=!(publicDemo||cfg.preview);$('#checkout-mode').textContent=publicDemo?'طلب تجريبي فقط · لا يتم تسجيل البيانات أو شحن أي طلب.':'معاينة محلية؛ سيتم تسجيل طلب تجريبي فقط.';
@@ -137,7 +143,7 @@ $('#quantity-plus').addEventListener('click',()=>{quantityInput.value=String(Mat
 function showDemoSuccess(){
  $('#order-body').hidden=true;const container=$('#order-success');container.hidden=false;container.className='success-panel';
  container.replaceChildren(el('h3','اكتملت تجربة الطلب'),el('p','هذه معاينة ناجحة للنموذج فقط. لم يُسجل طلب ولم تُرسل أي بيانات أو مبالغ.','demo-success'));
- const ref=el('div',null,'success-ref');ref.append(el('strong',names[selected]),el('p','الكمية: '+quantityValue()),el('p','المجموع التجريبي: '+money((priceFor(selected)||0)*quantityValue()+(cfg.shipping||0))));container.append(ref);
+ const ref=el('div',null,'success-ref');ref.append(el('strong',names[selected]),el('p','الكمية: '+quantityValue()),el('p','التوصيل متضمن في السعر'),el('p','المجموع التجريبي: '+money((priceFor(selected)||0)*quantityValue()+(cfg.shipping||0))));container.append(ref);
  const close=el('button','العودة إلى الرواية','button primary full');close.type='button';close.addEventListener('click',()=>orderDialog.close());container.append(close);
  container.querySelector('h3').tabIndex=-1;container.querySelector('h3').focus({preventScroll:true});orderDialog.scrollTop=0;
 }
@@ -183,3 +189,18 @@ function renderTrack(o){
 }
 $('#track-form').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;getTrack(f.elements.id.value,f.elements.token.value)});
 if(location.hash.startsWith('#track=')){try{const [id,token]=location.hash.slice(7).split(':').map(decodeURIComponent);if(id&&token)openTrack(id,token)}catch{}}
+
+// Stage only the visible spread. Every card remains readable without JS.
+if ('IntersectionObserver' in window) {
+ const reveal = new IntersectionObserver(entries => {
+  let delay = 0;
+  for (const {target, isIntersecting} of entries) {
+   if (!isIntersecting) continue;
+   reveal.unobserve(target);
+   target.style.setProperty('--arrival', delay + 'ms');
+   target.classList.add('in-view');
+   delay += 85;
+  }
+ }, {rootMargin:'0px 0px -5% 0px'});
+ $$('.edition-grid > article').forEach(card => reveal.observe(card));
+}

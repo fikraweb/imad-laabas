@@ -10,7 +10,7 @@ function setup(){const sql=new DatabaseSync(':memory:');sql.exec(schema);const e
 const headers={origin};if(cookie)headers.cookie=cookie;if(data&&!(data instanceof FormData))headers['content-type']='application/json';const response=await worker.fetch(new Request('http://test.local'+path,{method,headers,body:data instanceof FormData?data:data===undefined?undefined:JSON.stringify(data)}),env);const result={status:response.status,cookie:response.headers.get('set-cookie')?.split(';')[0],headers:response.headers};if(response.headers.get('content-type')?.includes('application/json'))result.data=await response.json();else result.bytes=new Uint8Array(await response.arrayBuffer());return result}
 return{sql,req}}
 const order=(edition,quantity=1)=>({edition,quantity,name:'قارئ تجريبي',phone:'٠٦٠٠٠٠٠٠٠٠',city:'فاس',address:'عنوان تجريبي',note:''});
-const settings={classic_price:12000,collector_price:25000,shipping:2000,bank:'Test',holder:'Test',rib:'TEST-ONLY',orders_enabled:false};
+const settings={classic_price:12000,collector_price:22000,shipping:0,bank:'Test',holder:'Test',rib:'TEST-ONLY',orders_enabled:false};
 async function login(req){const r=await req('/api/admin/login','POST',{password:'test-only-password-123'});assert.equal(r.status,200);return r.cookie}
 function receipt(o,bytes=[137,80,78,71,13,10,26,10,1,2,3],mime='image/png'){const f=new FormData();f.set('id',o.id);f.set('token',o.token);f.set('reference','DEMO-REFERENCE');f.set('receipt',new Blob([new Uint8Array(bytes)],{type:mime}),'test-receipt');return f}
 test('additive migration can run repeatedly without resetting existing stock or orders',()=>{const {sql}=setup();sql.exec("UPDATE inventory SET stock=5 WHERE edition='classic' AND demo=1");sql.exec(migration);sql.exec(migration);assert.equal(sql.prepare("SELECT stock FROM inventory WHERE edition='classic' AND demo=1").get().stock,5)});
@@ -19,3 +19,25 @@ test('saving prices without stock fields preserves inventory',async()=>{const {r
 test('private receipt upload, retrieval, reference and payment approval flow',async()=>{const {req}=setup(),cookie=await login(req);const o=(await req('/api/orders','POST',order('collector'))).data;const up=await req('/api/orders/receipt','POST',receipt(o));assert.equal(up.status,200);assert.equal(up.data.status,'transfer_submitted');assert.equal(up.data.has_receipt,true);assert.equal((await req('/api/orders/track','POST',{id:o.id,token:o.token})).data.has_receipt,true);assert.equal((await req('/api/admin/receipt?id='+o.id)).status,401);const admin=await req('/api/admin/receipt?id='+o.id,'GET',undefined,cookie);assert.equal(admin.status,200);assert.equal(admin.headers.get('content-type'),'image/png');assert.ok(admin.headers.get('content-disposition').includes('attachment'));assert.equal(admin.headers.get('cache-control'),'private, no-store');assert.deepEqual([...admin.bytes],[137,80,78,71,13,10,26,10,1,2,3]);assert.equal((await req('/api/admin/orders','GET',undefined,cookie)).data.orders[0].has_receipt,1);assert.equal((await req('/api/admin/status','POST',{id:o.id,status:'shipped'},cookie)).status,400);assert.equal((await req('/api/admin/status','POST',{id:o.id,status:'confirmed'},cookie)).status,200);assert.equal((await req('/api/orders/receipt','POST',receipt(o))).status,400)});
 test('receipt rejects wrong token, fake format, COD, oversized and cross-site requests',async()=>{const {req}=setup();const a=(await req('/api/orders','POST',order('collector'))).data,b=(await req('/api/orders','POST',order('classic'))).data;assert.equal((await req('/api/orders/receipt','POST',receipt({...a,token:'a'.repeat(48)}))).status,404);assert.equal((await req('/api/orders/receipt','POST',receipt(a,[1,2,3,4],'image/png'))).status,415);assert.equal((await req('/api/orders/receipt','POST',receipt(b))).status,400);assert.equal((await req('/api/orders/receipt','POST',receipt(a,new Uint8Array(1000001),'image/png'))).status,413);assert.equal((await req('/api/orders/receipt','POST',receipt(a),undefined,'https://other.example')).status,403)});
 test('concurrent requests cannot sell the same last copy',async()=>{const {req}=setup(),cookie=await login(req);await req('/api/admin/settings','POST',{...settings,classic_stock:1},cookie);const results=await Promise.all([req('/api/orders','POST',order('classic')),req('/api/orders','POST',order('classic'))]);assert.deepEqual(results.map(x=>x.status).sort(),[201,409]);assert.equal((await req('/api/catalog')).data.products.classic.stock,0)});
+
+test('recipient, optional dedication and private admin summary',async()=>{
+ const {req}=setup(),cookie=await login(req);
+ for(const extra of [{recipient:'other'},{recipient:null},{dedication:'x'.repeat(81)},{dedication:'<b>'},{dedication:42}]){
+  assert.equal((await req('/api/orders','POST',{...order('classic'),...extra})).status,400);
+ }
+ for(const edition of ['classic','collector']){
+  const result=await req('/api/orders','POST',{...order(edition),recipient:'gift',dedication:'  اسم تجريبي '});
+  assert.equal(result.status,201);
+  const row=(await req('/api/admin/orders','GET',undefined,cookie)).data.orders.find(o=>o.id===result.data.id);
+  assert.equal(row.recipient,'gift');assert.equal(row.dedication,'اسم تجريبي');
+  const track=await req('/api/orders/track','POST',{id:result.data.id,token:result.data.token});
+  assert.equal(track.data.dedication,undefined);
+ }
+});
+test('additive migration retains historical order with no recipient data',()=>{
+ const sql=new DatabaseSync(':memory:');
+ sql.exec('CREATE TABLE orders(id TEXT PRIMARY KEY,total INTEGER);INSERT INTO orders VALUES(1,29900)');
+ sql.exec(readFileSync(new URL('../migrations/002-order-recipient.sql',import.meta.url),'utf8'));
+ assert.deepEqual({...sql.prepare('SELECT * FROM orders').get()},{id:'1',total:29900,recipient:null,dedication:null});
+ sql.close();
+});
