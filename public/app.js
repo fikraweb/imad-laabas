@@ -69,7 +69,7 @@ function quantityValue(){const q=Number(orderForm.elements.quantity.value);retur
 function recalc(){
  const q=quantityValue(),p=priceFor(selected)||0,ship=cfg?.shipping??0;
  $('#subtotal').textContent=money(p*q);
- $('#shipping').textContent=ship?money(ship):'مشمول في السعر';
+ $('#shipping').textContent=money(ship);
  const totalLabel=money(p*q+ship);
  $('#total').textContent=totalLabel;$('#order-total').textContent=(publicDemo?'المجموع التجريبي: ':'المجموع: ')+totalLabel;
  $('#summary-quantity').textContent=q===1?'نسخة واحدة':q===2?'نسختان':q+' نسخ';
@@ -187,14 +187,14 @@ $('#quantity-plus').addEventListener('click',()=>{quantityInput.value=String(Mat
 function showDemoSuccess(){
  $('#order-body').hidden=true;const container=$('#order-success');container.hidden=false;container.className='success-panel';
  container.replaceChildren(el('h3','اكتملت تجربة الطلب'),el('p','هذه معاينة ناجحة للنموذج فقط. لم يُسجل طلب ولم تُرسل أي بيانات أو مبالغ.','demo-success'));
- const ref=el('div',null,'success-ref');ref.append(el('strong',names[selected]),el('p','الكمية: '+quantityValue()),el('p','التوصيل مشمول في السعر'),el('p','المجموع التجريبي: '+money((priceFor(selected)||0)*quantityValue()+(cfg.shipping||0))));container.append(ref);
+ const ref=el('div',null,'success-ref');ref.append(el('strong',names[selected]),el('p','الكمية: '+quantityValue()),el('p','التوصيل: '+money(cfg.shipping)),el('p','المجموع التجريبي: '+money((priceFor(selected)||0)*quantityValue()+(cfg.shipping||0))));container.append(ref);
  const close=el('button','العودة إلى الرواية','button primary full');close.type='button';close.addEventListener('click',()=>orderDialog.close());container.append(close);
  container.querySelector('h3').tabIndex=-1;container.querySelector('h3').focus({preventScroll:true});orderDialog.scrollTop=0;
 }
 function makeTrackURL(id,token){return location.origin+'/#track='+encodeURIComponent(id)+':'+encodeURIComponent(token)}
 function renderBank(bank){const box=el('div',null,'bank-box');if(!bank?.rib){box.append(el('strong','معلومات التحويل لم تُضف بعد.'));return box}box.append(el('strong','معلومات التحويل البنكي'));for(const [label,value] of [['البنك',bank.bank],['المستفيد',bank.holder],['رقم الحساب (RIB)',bank.rib]]){if(value){const line=el('div');line.append(el('span',label+': '),el('bdi',value));box.append(line)}}return box}
 function makeCopyButton(label,value){const b=el('button',label,'button primary');b.type='button';b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(value);notify('تم النسخ')}catch{notify('انسخ الرابط يدويًا من الحقل')}});return b}
-function showSuccess(o){$('#order-body').hidden=true;const container=$('#order-success');container.hidden=false;container.className='success-panel';container.replaceChildren(el('h3','تم تسجيل طلبك!'),el('p',o.edition==='classic'?'سنقوم بمتابعة طلبك، وسيتم الدفع عند الاستلام.':'طلبك مسجل، ويرجى إتمام التحويل البنكي ثم إرفاق إثبات التحويل.'));const ref=el('div',null,'success-ref');ref.append(el('strong','رقم الطلب: '),el('bdi',o.id),el('p','المجموع: '+money(o.total)));container.append(ref);
+function showSuccess(o){$('#order-body').hidden=true;const container=$('#order-success');container.hidden=false;container.className='success-panel';container.replaceChildren(el('h3','تم تسجيل طلبك!'),el('p',o.edition==='classic'?'سنقوم بمتابعة طلبك، وسيتم الدفع عند الاستلام.':'طلبك مسجل، ويرجى إتمام التحويل البنكي ثم إرفاق إثبات التحويل.'));const ref=el('div',null,'success-ref');ref.append(el('strong','رقم الطلب: '),el('bdi',o.id),el('p','ثمن النسخة: '+money(o.price)),el('p','رسوم التوصيل: '+money(o.shipping)),el('p','المجموع: '+money(o.total)));container.append(ref);
 if(o.edition==='collector')container.append(renderBank(o.bank),el('p','لن يتم تأكيد الشحن قبل مراجعة التحويل من طرف الإدارة.'));
 const url=makeTrackURL(o.id,o.token);const link=el('input');link.value=url;link.readOnly=true;link.dir='ltr';link.setAttribute('aria-label','رابط التتبع الخاص');container.append(el('p','احتفظ برابط التتبع الخاص بك ولا تشاركه مع الآخرين.'),link,makeCopyButton('نسخ رابط التتبع',url));const b=el('button','متابعة حالة الطلب','button gold');b.type='button';b.addEventListener('click',()=>{$('#order-dialog').close();openTrack(o.id,o.token);});container.append(b);$('#order-dialog').scrollTop=0;container.querySelector('h3').tabIndex=-1;container.querySelector('h3').focus({preventScroll:true})}
 orderForm.addEventListener('submit',async e=>{
@@ -220,7 +220,7 @@ async function prepareProof(file){
  try{const canvas=document.createElement('canvas');const ratio=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));canvas.width=Math.max(1,Math.round(bitmap.width*ratio));canvas.height=Math.max(1,Math.round(bitmap.height*ratio));const c=canvas.getContext('2d');if(!c)throw new Error();c.fillStyle='#fff';c.fillRect(0,0,canvas.width,canvas.height);c.drawImage(bitmap,0,0,canvas.width,canvas.height);for(const quality of [.9,.82,.72]){const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));if(blob&&blob.size<=1000000)return new File([blob],'receipt.jpg',{type:'image/jpeg'});}throw new Error('الملف كبير جدًا. اختر صورة أصغر أو ملف PDF لا يتجاوز 1 ميغابايت.')}finally{bitmap.close()}
 }
 function renderTrack(o){
- const c=$('#track-result');c.replaceChildren();const s=el('div',null,'track-status');s.append(el('h3',statuses[o.status]||'حالة الطلب'),el('p',names[o.edition]+' · '+o.quantity+' نسخة'),el('p','المجموع: '+money(o.total)),el('bdi',o.id));if(o.has_receipt)s.append(el('p','✓ تم استلام إثبات التحويل.','receipt-ready'));c.append(s);
+ const c=$('#track-result');c.replaceChildren();const s=el('div',null,'track-status');s.append(el('h3',statuses[o.status]||'حالة الطلب'),el('p',names[o.edition]+' · '+o.quantity+' نسخة'),el('p','ثمن النسخة: '+money(o.price)),el('p','رسوم التوصيل: '+money(o.shipping)),el('p','المجموع: '+money(o.total)),el('bdi',o.id));if(o.has_receipt)s.append(el('p','✓ تم استلام إثبات التحويل.','receipt-ready'));c.append(s);
  if(o.edition==='collector'&&['awaiting_transfer','transfer_submitted'].includes(o.status)){
  c.append(renderBank(o.bank));const f=el('form',null,'receipt-form');const label=el('label','مرجع التحويل البنكي (اختياري عند إرفاق الإثبات)');const input=el('input');input.name='reference';input.minLength=4;input.maxLength=120;input.value=o.reference||'';label.append(input);
  const fileLabel=el('label','إثبات التحويل البنكي (صورة أو PDF)');const file=el('input');file.type='file';file.name='receipt';file.accept='image/jpeg,image/png,application/pdf';fileLabel.append(file);

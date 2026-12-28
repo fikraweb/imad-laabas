@@ -55,7 +55,7 @@ Playwright Chrome checked seven viewport sizes from 320 to 1440, image loading, 
 
 ## V10.1 — Éditions
 
-Two real covers, included delivery and distinct payment paths. Default prices are 120 and 220 DH. Two copies total 240 and 440 DH. Historical order snapshots are read as recorded. The preview remains demo-only.
+The two covers show unit prices of 85 and 185 DH. Delivery costs 35 DH per order. One of each costs 305 DH, split into 120 COD and 185 by transfer. Historical order snapshots are read as recorded. The preview remains demo-only.
 
 ### V10.1 • édition et mouvement
 - MotionSites et frontend-design — le livre reste le premier geste. Une seule entrée des deux cartes au fil du défilement natif, sans épinglage.

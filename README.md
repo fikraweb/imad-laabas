@@ -50,11 +50,11 @@ npm test
 
 - العنوان في الصفحة الرئيسية هو الأشكال المتجهية للحروف الأصلية في غلاف PDF الذي قدّمه المالك، بلون فاتح يناسب الخلفية. بقيت النسختان الحقيقيتان للغلاف بلا تغيير، دون نشر PDF أو ملفات الخطوط المضمّنة فيه.
 - الكتاب يُقلب بالسحب الأفقي أو النقر؛ يمكن استخدام Enter أو مفاتيح الأسهم، وتُحترم إعدادات تقليل الحركة. القائمة على اليمين والعلامة الإنجليزية `the author imad laabas` على اليسار.
-- تعرض النسختان 120 و220 درهمًا مع التوصيل كأثمنة مبدئية في حال لم تُحفظ الأثمنة بعد. يمكن اعتمادها أو تعديلها في الإدارة. لا تتغير بيانات D1 القديمة ولا يُفعّل الطلبات تلقائيًا؛ يجب حفظ الأثمنة ومعلومات التحويل والتحقق من شروط التفعيل.
+- تعرض النسختان 85 و185 درهمًا قبل التوصيل كأثمنة مبدئية في حال لم تُحفظ الأثمنة بعد. يمكن اعتمادها أو تعديلها في الإدارة. لا تتغير بيانات D1 القديمة ولا يُفعّل الطلبات تلقائيًا؛ يجب حفظ الأثمنة ومعلومات التحويل والتحقق من شروط التفعيل.
 - لوحة الإدارة تعرض إجمالي الطلبات في قاعدة البيانات، الطلبات التي تحتاج متابعة، التحويلات، قيمة الطلبات المسلّمة والمخزون. تبقى قائمة أحدث 500 طلب قابلة للبحث والتصفية؛ الإثباتات خاصة بالإدارة.
 - مراجعة V4: 11 اختبارًا آليًا للخادم؛ اختبار واجهة Chromium بعرض 1440 و390 و320، السحب بالماوس واللمس، لوحة المفاتيح وتقليل الحركة، تغيير النسخة والكمية، طلب تجريبي فقط، تسجيل دخول الإدارة، القوائم وحفظ الإعدادات. أُصلح انقطاع حركة الكتاب عند المقاطعة، وأزيلت الأقسام المتكررة وزري الغلاف. لا تحتاج V4 إلى ترقية قاعدة البيانات الجديدة فوق V3.
 
-التوصيل متضمن في السعر. يُرجع الكتالوج 12000 و22000 سنتيمًا عند غياب أثمنة محفوظة، وتُحتسب الطلبات الجديدة دون رسوم توصيل إضافية. تبقى مبالغ الطلبات السابقة كما سُجلت.
+رسوم التوصيل 35 درهمًا مرة واحدة لكل طلب. تُدفع عند الاستلام إذا تضمن الطلب نسخة عادية، وإلا فتُضاف إلى التحويل البنكي. تبقى مبالغ الطلبات السابقة كما سُجلت.
 
 V10.1 — Fresh databases use schema.sql. Existing V10 databases require migrations/002-order-recipient.sql exactly once before the updated Worker. Both new fields are nullable for historical orders. Never run this migration during private review.
 
@@ -62,7 +62,7 @@ V10.1 — Fresh databases use schema.sql. Existing V10 databases require migrati
 ## V10.9 — سلة مختلطة (mixed cart)
 
 - One delivery form and a single cart tracking reference; each chosen edition is represented by one existing order row for independent payment, stock reservations and receipt tracking.
-- Collector payment: bank transfer before shipment. Classic payment: cash on delivery. One delivery amount is allocated at most once; both current prices include delivery.
+- Collector payment: bank transfer before shipment. Classic payment: cash on delivery. Delivery costs 35 MAD per order, allocated to COD when present and otherwise to transfer.
 - Each copy can be a gift with optional dedication. Only admin can see the per-copy list; public tracking omits contact and dedication data. Browser storage keeps quantities only.
 - Group creation uses a transactional D1 batch, server-calculated prices, inventory guard triggers, and a cryptographically random client checkout key used for safe retries. No production order activation or banking data changes.
 - Before activating real grouped checkout, apply the idempotent **003-mixed-cart.sql** migration to the existing D1 database using an authorized account. Never reset the production database or rerun destructive schema changes. The new cart_ready catalog flag reports schema availability; legacy single-edition API, catalog and administration remain usable before migration, and public demo remains browser-only.

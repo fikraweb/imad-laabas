@@ -19,18 +19,18 @@ function setup(preview=true){
 }
 const person={name:'قارئ تجريبي',phone:'0600000000',city:'فاس',address:'عنوان تجريبي فقط',note:''};
 const self={recipient:'self',dedication:''},gift={recipient:'gift',dedication:'اسم للتجربة'};
-const mixed=(key='a'.repeat(48))=>({...person,checkout_key:key,expected_total:90000,items:[{edition:'classic',quantity:2,copies:[self,gift]},{edition:'collector',quantity:3,copies:[gift,self,{recipient:'gift',dedication:''}]}]});
+const mixed=(key='a'.repeat(48))=>({...person,checkout_key:key,expected_total:76000,items:[{edition:'classic',quantity:2,copies:[self,gift]},{edition:'collector',quantity:3,copies:[gift,self,{recipient:'gift',dedication:''}]}]});
 async function login(req){const a=await req('/api/admin/login','POST',{password:'test-only-password-123'});assert.equal(a.status,200);return a.cookie}
 test('mixed cart charges each edition correctly, one shipping, private individual gift list, legacy child tracking',async()=>{
  const {db,req}=setup(),cookie=await login(req);const data=mixed();
  const result=await req('/api/cart-orders','POST',data);assert.equal(result.status,201);
- const group=result.data;assert.match(group.id,/^IMAD-CART-[A-F0-9]{12}$/);assert.equal(group.total,90000);assert.equal(group.cod,24000);assert.equal(group.transfer,66000);assert.equal(group.shipping,0);assert.equal(group.orders.length,2);
+ const group=result.data;assert.match(group.id,/^IMAD-CART-[A-F0-9]{12}$/);assert.equal(group.total,76000);assert.equal(group.cod,20500);assert.equal(group.transfer,55500);assert.equal(group.shipping,3500);assert.equal(group.orders.length,2);
  const classic=group.orders.find(o=>o.edition==='classic'),collector=group.orders.find(o=>o.edition==='collector');assert.equal(classic.status,'new');assert.equal(collector.status,'awaiting_transfer');
  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM cart_orders').get().n,1);assert.equal(db.prepare('SELECT COUNT(*) AS n FROM orders').get().n,2);
  const track=(await req('/api/orders/track','POST',{id:group.id,token:group.token})).data;assert.deepEqual(track,{id:group.id,shipping:group.shipping,total:group.total,cod:group.cod,transfer:group.transfer,orders:group.orders});
  assert.equal((await req('/api/orders/track','POST',{id:group.id,token:'b'.repeat(48)})).status,404);
  assert.equal(JSON.stringify(track).includes(gift.dedication),false);
- assert.equal((await req('/api/orders/track','POST',{id:collector.id,token:group.token})).data.total,66000);
+ assert.equal((await req('/api/orders/track','POST',{id:collector.id,token:group.token})).data.total,55500);
  const admin=(await req('/api/admin/orders','GET',undefined,cookie)).data;assert.equal(admin.totals.count,1);assert.equal(admin.orders.every(o=>o.cart_id===group.id),true);
  assert.equal(admin.orders.find(o=>o.edition==='classic').copies[1].dedication,gift.dedication);assert.equal(admin.orders.find(o=>o.edition==='collector').copies[1].dedication,null);
  assert.equal((await req('/api/admin/orders')).status,401);
@@ -79,4 +79,39 @@ test('missing cart migration leaves original checkout and authenticated admin wo
  assert.equal((await req('/api/admin/orders','GET',undefined,cookie)).status,200);
  db.exec(migration);db.exec(migration);assert.equal((await req('/api/catalog')).data.cart_ready,true);
  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM orders').get().n,1);
+});
+
+for(const [classic,collector,cod,transfer] of [
+ [1,0,12000,0],[0,1,0,22000],[2,0,20500,0],[0,3,0,59000],
+ [1,1,12000,18500],[2,3,20500,55500]
+]){
+ test(`flat shipping allocated once for ${classic} classic and ${collector} collector`,async()=>{
+  const {req,db}=setup();
+  const items=[['collector',collector],['classic',classic]].filter(([,q])=>q)
+   .map(([edition,quantity])=>({edition,quantity,copies:Array(quantity).fill(self)}));
+  const payload={...mixed(),items,expected_total:cod+transfer,shipping:0};
+  const result=await req('/api/cart-orders','POST',payload);
+  assert.equal(result.status,201);
+  const group=result.data;
+  assert.deepEqual([group.shipping,group.total,group.cod,group.transfer],[3500,cod+transfer,cod,transfer]);
+  for(const row of group.orders){
+   assert.equal(row.price,row.edition==='classic'?8500:18500);
+   assert.equal(row.shipping,row.edition===(classic?'classic':'collector')?3500:0);
+   assert.equal(row.total,row.price*row.quantity+row.shipping);
+  }
+  const admin=await req('/api/admin/orders','GET',undefined,await login(req));
+  assert.equal(admin.data.orders.reduce((a,o)=>a+o.shipping,0),3500);
+  db.exec('UPDATE settings SET classic_price=9000,collector_price=19500,shipping=0');
+  const tracked=(await req('/api/orders/track','POST',{id:group.id,token:group.token})).data;
+  assert.deepEqual(tracked.orders,group.orders);
+  assert.equal(tracked.total,cod+transfer);
+ });
+}
+test('empty order and stale V10.11 quote create no delivery or order',async()=>{
+ const {req,db}=setup();
+ for(const [changes,status] of [[{items:[],expected_total:0},400],[{expected_total:90000},409]]){
+  assert.equal((await req('/api/cart-orders','POST',{...mixed(),...changes})).status,status);
+ }
+ assert.equal(db.prepare('SELECT count(*) AS n FROM cart_orders').get().n,0);
+ assert.equal(db.prepare('SELECT count(*) AS n FROM orders').get().n,0);
 });

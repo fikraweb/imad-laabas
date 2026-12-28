@@ -19,13 +19,15 @@ async function settings(env){requireDb(env);const s=await env.DB.prepare('SELECT
 const bankOf=s=>({bank:s.bank,holder:s.holder,rib:s.rib});
 const demoFlag=env=>demo(env)?1:0;
 async function inventory(env){const rows=await env.DB.prepare('SELECT edition,stock FROM inventory WHERE demo=?').bind(demoFlag(env)).all();return Object.fromEntries(['classic','collector'].map(e=>[e,rows.results.find(x=>x.edition===e)?.stock??null]))}
-const PROVISIONAL_PRICES={classic:12000,collector:22000};
-async function settingsInfo(env){const [s,stock]=await Promise.all([settings(env),inventory(env)]);return {settings:{...s,shipping:0,classic_price:s.classic_price||PROVISIONAL_PRICES.classic,collector_price:s.collector_price||PROVISIONAL_PRICES.collector,classic_stock:stock.classic,collector_stock:stock.collector},prices_provisional:!s.classic_price||!s.collector_price,preview:demo(env)}}
+const PROVISIONAL_PRICES={classic:8500,collector:18500};
+// New quotes only. Historical orders always use their recorded amounts.
+const ORDER_DELIVERY=3500;
+async function settingsInfo(env){const [s,stock]=await Promise.all([settings(env),inventory(env)]);return {settings:{...s,shipping:ORDER_DELIVERY,classic_price:s.classic_price||PROVISIONAL_PRICES.classic,collector_price:s.collector_price||PROVISIONAL_PRICES.collector,classic_stock:stock.classic,collector_stock:stock.collector},prices_provisional:!s.classic_price||!s.collector_price,preview:demo(env)}}
 async function cartTablesReady(env){return (await env.DB.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('cart_orders','cart_order_items')").first())?.n===2}
 async function catalog(env){const [s,stock,cart_ready]=await Promise.all([settings(env),inventory(env),cartTablesReady(env)]);return {...config(s,env,stock),cart_ready}}
 
 function config(s,env,stock={classic:null,collector:null}){const p=demo(env),classic=s.classic_price||PROVISIONAL_PRICES.classic,collector=s.collector_price||PROVISIONAL_PRICES.collector;
-return {preview:p,prices_provisional:!s.classic_price||!s.collector_price,canOrder:p||!!(s.orders_enabled&&s.classic_price&&s.collector_price&&s.bank&&s.holder&&s.rib),shipping:0,products:{classic:{price:classic,stock:stock.classic??null},collector:{price:collector,stock:stock.collector??null}}}}
+return {preview:p,prices_provisional:!s.classic_price||!s.collector_price,canOrder:p||!!(s.orders_enabled&&s.classic_price&&s.collector_price&&s.bank&&s.holder&&s.rib),shipping:ORDER_DELIVERY,products:{classic:{price:classic,stock:stock.classic??null},collector:{price:collector,stock:stock.collector??null}}}}
 async function checkLimit(env,key,limit,windowSeconds=600){const now=Math.floor(Date.now()/1000/windowSeconds);const row=await env.DB.prepare('INSERT INTO login_limits(key,window,count) VALUES(?,?,1) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN window=excluded.window THEN count+1 ELSE 1 END,window=excluded.window RETURNING count').bind(key,now).first();if(row?.count>limit)fail('محاولات كثيرة. حاول لاحقًا.',429)}
 async function ipKey(request,scope){const ip=request.headers.get('cf-connecting-ip')||'local';return scope+':'+(await sha(ip))}
 async function auth(request,env){const s=env.ADMIN_PASSWORD;if(typeof s!=='string'||s.length<12)fail('فضاء الإدارة غير مهيأ.',503);const cookies=request.headers.get('cookie')||'';let c=cookies.split(';').map(x=>x.trim()).find(x=>x.startsWith('imad_session='))?.slice(13);if(!c)fail('يرجى تسجيل الدخول.',401);const [expiry,n,sig,...rest]=c.split('.');if(rest.length||!match(expiry,/^\d+$/)||!match(n,/^[a-f0-9]{32}$/)||!match(sig,/^[a-f0-9]{64}$/)||Number(expiry)<Date.now()||!safeEqual(sig,await hmac(expiry+'.'+n,s)))fail('انتهت جلسة الإدارة. يرجى تسجيل الدخول.',401)}
@@ -39,7 +41,7 @@ if(typeof nameForBook!=='string'||nameForBook.length>80||/[<>\p{Cc}\p{Cf}]/u.tes
 return {recipient,dedication:recipient==='gift'?(nameForBook.trim()||null):null,edition:b.edition,quantity,name:text(b.name,100,2),phone,city:text(b.city,100,2),address:text(b.address,500,4),note:text(b.note||'',500,0)}}
 async function newOrder(request,env){const s=await settings(env),stock=await inventory(env),c=config(s,env,stock);if(!c.canOrder)fail('الطلبات غير متاحة حاليًا.',503);await checkLimit(env,await ipKey(request,'order'),12,600);const payload=await body(request),o=validOrder(payload);const price=c.products[o.edition].price,shipping=c.shipping;if(stock[o.edition]!==null&&o.quantity>stock[o.edition])fail('الكمية المطلوبة غير متوفرة في المخزون.',409);if(!price)fail('هذه النسخة غير متاحة حاليًا.',503);const id='IMAD-'+nonce(5).toUpperCase();const token=nonce();const total=price*o.quantity+shipping;if(payload.expected_total!==undefined&&(!Number.isSafeInteger(payload.expected_total)||payload.expected_total!==total))fail('تغيّر مجموع الطلب. راجع المبلغ المحدّث ثم أعد التأكيد.',409);const status=o.edition==='classic'?'new':'awaiting_transfer';const t=timestamp(),bank=o.edition==='collector'?bankOf(s):{bank:'',holder:'',rib:''};
 try{await env.DB.prepare('INSERT INTO orders(id,token_hash,edition,name,phone,city,address,note,recipient,dedication,quantity,price,shipping,total,status,bank,holder,rib,created_at,updated_at,demo) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(id,await sha(token),o.edition,o.name,o.phone,o.city,o.address,o.note,o.recipient,o.dedication,o.quantity,price,shipping,total,status,bank.bank,bank.holder,bank.rib,t,t,demoFlag(env)).run()}catch(e){if(String(e?.message||'').includes('insufficient_stock'))fail('الكمية المطلوبة غير متوفرة في المخزون.',409);throw e}
-return json({id,token,edition:o.edition,quantity:o.quantity,total,status,bank},201)}
+return json({id,token,edition:o.edition,quantity:o.quantity,price,shipping,total,status,bank},201)}
 // A cart is one delivery with two independently payable edition rows.
 const cartNotFound='لم يُعثر على الطلب أو رمز التتبع غير صالح.';
 function validCart(b){
@@ -89,10 +91,11 @@ async function newCart(request,env){
  for(const item of o.items){if(!c.products[item.edition].price)fail('سعر النسخة غير متاح.',503);if(stock[item.edition]!==null&&stock[item.edition]<item.quantity)fail('الكمية المطلوبة غير متوفرة في المخزون.',409)}
  const cartId='IMAD-CART-'+nonce(6).toUpperCase(),now=timestamp(),demoValue=demoFlag(env);
  const statements=[env.DB.prepare('INSERT INTO cart_orders(id,token_hash,request_hash,demo,shipping,created_at) VALUES(?,?,?,?,?,?)').bind(cartId,hash,digest,demoValue,shipping,now)];
- for(const [idx,item] of o.items.entries()){
+ const payer=o.items.some(i=>i.edition==='classic')?'classic':'collector';
+ for(const item of o.items){
   const id='IMAD-'+nonce(5).toUpperCase(),price=c.products[item.edition].price;
-  // Shipping is allocated at most once to the first payment row, never once per copy or edition.
-  const delivery=idx===0?shipping:0,amount=price*item.quantity+delivery,status=item.edition==='classic'?'new':'awaiting_transfer';
+  // Shipping is allocated at most once to COD when present, never once per copy or edition.
+  const delivery=item.edition===payer?shipping:0,amount=price*item.quantity+delivery,status=item.edition==='classic'?'new':'awaiting_transfer';
   const bank=item.edition==='collector'?bankOf(s):{bank:'',holder:'',rib:''};
   const gift=item.copies.some(c=>c.recipient==='gift');
   const dedication=item.quantity===1?item.copies[0].dedication:null;
@@ -112,7 +115,7 @@ async function trackCart(env,b){
 }
 
 async function findOrder(env,b){requireDb(env);if(!match(b.id,/^IMAD-[A-F0-9]{10}$/)||!match(b.token,/^[a-f0-9]{48}$/))fail('رقم الطلب أو رمز التتبع غير صحيح.',404);const r=await env.DB.prepare('SELECT orders.*, EXISTS(SELECT 1 FROM payment_receipts WHERE order_id=orders.id) AS has_receipt FROM orders WHERE id=? AND token_hash=? AND demo=?').bind(b.id,await sha(b.token),demo(env)?1:0).first();if(!r)fail('رقم الطلب أو رمز التتبع غير صحيح.',404);return r}
-function publicOrder(o){return {id:o.id,edition:o.edition,quantity:o.quantity,total:o.total,status:o.status,reference:o.reference,has_receipt:!!o.has_receipt,bank:o.edition==='collector'?bankOf(o):null}}
+function publicOrder(o){return {id:o.id,edition:o.edition,quantity:o.quantity,price:o.price,shipping:o.shipping,total:o.total,status:o.status,reference:o.reference,has_receipt:!!o.has_receipt,bank:o.edition==='collector'?bankOf(o):null}}
 const RECEIPT_MAX=1000000;
 async function boundedForm(request){
  const type=request.headers.get('content-type')||'';if(!type.toLowerCase().startsWith('multipart/form-data;'))fail('الملف غير صالح.',400);
@@ -153,7 +156,7 @@ async function downloadReceipt(env,id){
 }
 const allowed={new:['confirmed','cancelled'],awaiting_transfer:['confirmed','cancelled'],transfer_submitted:['confirmed','awaiting_transfer','cancelled'],confirmed:['shipped','cancelled'],shipped:['delivered'],delivered:[],cancelled:[]};
 async function updateStatus(env,b){const id=text(b.id,40),status=text(b.status,30);const r=await env.DB.prepare('SELECT status FROM orders WHERE id=? AND demo=?').bind(id,demo(env)?1:0).first();if(!r)fail('الطلب غير موجود.',404);if(!allowed[r.status]?.includes(status))fail('هذا الانتقال غير مسموح به.');if(status==='shipped'&&await cartTablesReady(env)){const blocked=await env.DB.prepare("SELECT 1 AS blocked FROM cart_order_items i JOIN cart_order_items j ON j.cart_id=i.cart_id JOIN orders o ON o.id=j.order_id WHERE i.order_id=? AND o.demo=? AND o.edition='collector' AND o.status IN ('awaiting_transfer','transfer_submitted')").bind(id,demoFlag(env)).first();if(blocked)fail('لا يمكن شحن السلة قبل تأكيد تحويل نسخة الكاتب، أو إلغائها.',409)};const result=await env.DB.prepare('UPDATE orders SET status=?,updated_at=? WHERE id=? AND status=? AND demo=?').bind(status,timestamp(),id,r.status,demo(env)?1:0).run();if(!result.meta.changes)fail('تغيرت حالة الطلب، أعد تحميل القائمة.',409);return json({ok:true})}
-async function saveSettings(env,b){function cents(v){if(!Number.isSafeInteger(v)||v<0||v>100000000)fail('الأثمنة غير صالحة.');return v}const cp=cents(b.classic_price),dp=cents(b.collector_price),shipping=cents(b.shipping);if(shipping!==0)fail('التوصيل متضمن في السعر.');const bank=text(b.bank||'',100,0),holder=text(b.holder||'',100,0),rib=text(b.rib||'',50,0);const enabled=b.orders_enabled===true?1:0;if(enabled&&(!cp||!dp||!bank||!holder||!rib))fail('يرجى إدخال الأثمنة ومعلومات التحويل قبل تفعيل الطلبات.');const statements=[env.DB.prepare('UPDATE settings SET classic_price=?,collector_price=?,shipping=?,bank=?,holder=?,rib=?,orders_enabled=? WHERE id=1').bind(cp,dp,shipping,bank,holder,rib,enabled)];
+async function saveSettings(env,b){function cents(v){if(!Number.isSafeInteger(v)||v<0||v>100000000)fail('الأثمنة غير صالحة.');return v}const cp=cents(b.classic_price),dp=cents(b.collector_price),shipping=cents(b.shipping);if(shipping!==ORDER_DELIVERY)fail('رسوم التوصيل 35 درهمًا للطلب الواحد.');const bank=text(b.bank||'',100,0),holder=text(b.holder||'',100,0),rib=text(b.rib||'',50,0);const enabled=b.orders_enabled===true?1:0;if(enabled&&(!cp||!dp||!bank||!holder||!rib))fail('يرجى إدخال الأثمنة ومعلومات التحويل قبل تفعيل الطلبات.');const statements=[env.DB.prepare('UPDATE settings SET classic_price=?,collector_price=?,shipping=?,bank=?,holder=?,rib=?,orders_enabled=? WHERE id=1').bind(cp,dp,shipping,bank,holder,rib,enabled)];
 for(const edition of ['classic','collector']){const v=b[edition+'_stock'];if(v===undefined)continue;if(v!==null&&(!Number.isInteger(v)||v<0||v>1000000))fail('كمية المخزون غير صالحة.');statements.push(env.DB.prepare('UPDATE inventory SET stock=? WHERE edition=? AND demo=?').bind(v,edition,demoFlag(env)))}await env.DB.batch(statements);return json({ok:true})}
 async function route(request,env){const url=new URL(request.url),path=url.pathname,method=request.method;if(path.startsWith('/api/')){if(method==='POST')ensureOrigin(request);requireDb(env);
 if(path==='/api/catalog'&&method==='GET')return json(await catalog(env));
