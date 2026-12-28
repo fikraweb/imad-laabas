@@ -21,7 +21,7 @@
 <body class="lake">
 <a class="skip" href="#main">انتقل إلى المحتوى</a>
 <header class="site-header">
-  <button id="menu" type="button" class="menu-toggle" aria-expanded="false" aria-controls="navigation-dialog" aria-haspopup="dialog"><span aria-hidden="true" class="menu-bars"></span>القائمة</button>
+  <button id="menu" type="button" class="menu-toggle" aria-expanded="false" aria-controls="navigation-dialog" aria-haspopup="dialog" aria-label="القائمة"><span aria-hidden="true" class="menu-bars"></span><span class="menu-label">القائمة</span></button>
 </header>
 <dialog id="navigation-dialog" class="navigation-dialog" aria-label="القائمة الرئيسية" data-section="top">
   <div class="nav-scene" aria-hidden="true">
@@ -149,7 +149,7 @@
 </footer>
 <dialog id="order-dialog" aria-labelledby="order-title" class="checkout-dialog">
   <div class="dialog-head checkout-head">
-    <div><h2 id="order-title" tabindex="-1">اطلب نسختك</h2><p id="checkout-mode" class="checkout-mode" hidden>طلب تجريبي فقط · لا يتم تسجيل البيانات أو شحن أي طلب.</p></div>
+    <div><p class="checkout-eyebrow">رحلتك مع الرواية</p><h2 id="order-title" tabindex="-1">اطلب نسختك</h2><p id="checkout-mode" class="checkout-mode" hidden>طلب تجريبي فقط · لا يتم تسجيل البيانات أو شحن أي طلب.</p></div>
     <button class="icon-button" data-close type="button" aria-label="إغلاق"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
   </div>
   <div id="order-body">
@@ -178,19 +178,25 @@
           <p class="checkout-intro" id="delivery-intro">أدخل البيانات التي سيُرسل إليها طلبك.</p>
           <div id="checkout-field-summary" class="checkout-field-summary" tabindex="-1" role="alert" hidden></div>
           <div class="form-grid checkout-fields">
-            <label class="contact-name" for="order-name">الاسم الكامل<input id="order-name" name="name" autocomplete="name" required minlength="2" maxlength="100" aria-describedby="name-error"><span id="name-error" class="field-error"></span></label>
-            <label for="order-phone">رقم الهاتف<input id="order-phone" name="phone" autocomplete="tel" type="tel" inputmode="tel" dir="ltr" required minlength="8" maxlength="20" aria-describedby="phone-error" placeholder="06XXXXXXXX"><span id="phone-error" class="field-error"></span></label>
-            <label for="order-city">المدينة<input id="order-city" name="city" autocomplete="address-level2" required minlength="2" maxlength="100" aria-describedby="city-error"><span id="city-error" class="field-error"></span></label>
-            <label class="wide" for="order-address">عنوان التوصيل<textarea id="order-address" name="address" autocomplete="street-address" required minlength="4" maxlength="500" rows="3" aria-describedby="address-error"></textarea><span id="address-error" class="field-error"></span></label>
-            <label class="wide" for="recipient">هل هذه النسخة لك أم هدية لشخص آخر؟
-              <select name="recipient" id="recipient"><option value="self">لي</option><option value="gift">هدية لشخص آخر</option></select>
-            </label>
-            <label class="wide" for="dedication">الاسم الذي ترغب في كتابة الإهداء له (اختياري)
-              <input name="dedication" id="dedication" maxlength="80" autocomplete="off" aria-describedby="dedication-info dedication-error">
-              <small id="dedication-info">يمكن ترك الاسم فارغًا. الإهداء غير مشمول في النسخة العادية.</small>
-              <span class="field-error" id="dedication-error"></span>
-            </label>
-            <button type="button" class="wide" id="sample-gift" hidden>تجربة اسم افتراضي للإهداء</button>
+            <label class="contact-name" for="order-name"><span>الاسم الكامل <span class="required-mark" aria-hidden="true">*</span></span><input id="order-name" name="name" autocomplete="name" required minlength="2" maxlength="100" aria-describedby="name-error"><span id="name-error" class="field-error"></span></label>
+            <label for="order-phone"><span>رقم الهاتف <span class="required-mark" aria-hidden="true">*</span></span><input id="order-phone" name="phone" autocomplete="tel" type="tel" inputmode="tel" dir="ltr" required minlength="8" maxlength="20" aria-describedby="phone-error" placeholder="06XXXXXXXX"><span id="phone-error" class="field-error"></span></label>
+            <label for="order-city"><span>المدينة <span class="required-mark" aria-hidden="true">*</span></span><input id="order-city" name="city" autocomplete="address-level2" required minlength="2" maxlength="100" aria-describedby="city-error"><span id="city-error" class="field-error"></span></label>
+            <label class="wide" for="order-address"><span>عنوان التوصيل <span class="required-mark" aria-hidden="true">*</span></span><textarea id="order-address" name="address" autocomplete="street-address" required minlength="4" maxlength="500" rows="3" aria-describedby="address-error"></textarea><span id="address-error" class="field-error"></span></label>
+            <fieldset class="recipient-choice wide">
+              <legend>لمن هذه النسخة؟</legend>
+              <div class="recipient-options">
+                <label class="recipient-option"><input type="radio" name="recipient" id="recipient-self" value="self" checked aria-controls="dedication-field"><span class="recipient-card"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="7" r="3.2"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg><span>لنفسي</span><i aria-hidden="true"></i></span></label>
+                <label class="recipient-option"><input type="radio" name="recipient" id="recipient-gift" value="gift" aria-controls="dedication-field"><span class="recipient-card"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 10h16v11H4zM3 6h18v4H3zM12 6v15M12 6C9 6 6 5 6 3.5S10 1 12 6M12 6c3 0 6-1 6-2.5S14 1 12 6"/></svg><span>هدية لشخص آخر</span><i aria-hidden="true"></i></span></label>
+              </div>
+            </fieldset>
+            <div id="dedication-field" class="dedication-field wide" hidden>
+              <label for="dedication"><span>اسم الشخص المُهدى إليه <small class="optional-label">(اختياري)</small></span>
+                <input name="dedication" id="dedication" maxlength="80" autocomplete="off" disabled aria-describedby="dedication-info dedication-error">
+                <small id="dedication-info">الاسم الذي ترغب في كتابة الإهداء له.</small>
+                <span class="field-error" id="dedication-error"></span>
+              </label>
+              <button type="button" id="sample-gift" hidden>تجربة اسم افتراضي للإهداء</button>
+            </div>
             <details id="order-note" class="order-note"><summary>إضافة ملاحظة للطلب (اختياري)</summary><label for="order-message"><span class="sr-only">ملاحظة للطلب</span><textarea id="order-message" name="note" maxlength="500" rows="2"></textarea></label></details>
           </div>
         </section>
@@ -199,7 +205,7 @@
           <p class="checkout-intro">راجع المعلومات قبل تأكيد الطلب.</p>
           <div class="review-details">
             <div class="review-heading"><strong>معلومات التوصيل</strong><button type="button" class="checkout-text-button" data-edit-step="1">تعديل</button></div>
-            <dl><div><dt>الاسم</dt><dd id="review-name">—</dd></div><div><dt>الهاتف</dt><dd id="review-phone" dir="ltr">—</dd></div><div><dt>المدينة</dt><dd id="review-city">—</dd></div><div><dt>العنوان</dt><dd id="review-address">—</dd></div><div><dt>النسخة</dt><dd id="review-recipient"></dd></div><div><dt>اسم الإهداء</dt><dd id="review-dedication"></dd></div><div id="review-note-row" hidden><dt>ملاحظة</dt><dd id="review-note">—</dd></div></dl>
+            <dl><div><dt>الاسم</dt><dd id="review-name">—</dd></div><div><dt>الهاتف</dt><dd id="review-phone" dir="ltr">—</dd></div><div><dt>المدينة</dt><dd id="review-city">—</dd></div><div><dt>العنوان</dt><dd id="review-address">—</dd></div><div><dt>النسخة</dt><dd id="review-recipient"></dd></div><div id="review-dedication-row" hidden><dt>اسم الإهداء</dt><dd id="review-dedication"></dd></div><div id="review-note-row" hidden><dt>ملاحظة</dt><dd id="review-note">—</dd></div></dl>
           </div>
           <div class="review-payment"><strong>طريقة الدفع</strong><p id="payment-note" class="subnote"></p></div>
         </section>

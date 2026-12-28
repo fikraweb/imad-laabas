@@ -7,6 +7,9 @@ async function api(path,opts={}){let response=await fetch(path,{...opts,headers:
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const notify=t=>{const box=$('#toast');box.textContent=t;box.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.classList.remove('show'),2600)};
 const menuBtn=$('#menu'),navDialog=$('#navigation-dialog');
+let menuFrame=0;const siteHeader=menuBtn.closest('header');
+function updateMenuCompact(){menuFrame=0;siteHeader.classList.toggle('is-compact',scrollY>180)}
+window.addEventListener('scroll',()=>{if(!menuFrame)menuFrame=requestAnimationFrame(updateMenuCompact)},{passive:true});updateMenuCompact();
 menuBtn.addEventListener('click',()=>{if(!navDialog.open){syncMenuSection();navDialog.showModal();menuBtn.setAttribute('aria-expanded','true')}});
 navDialog.addEventListener('close',()=>menuBtn.setAttribute('aria-expanded','false'));
 $$('#main-nav a,#main-nav button').forEach(link=>link.addEventListener('click',()=>{
@@ -75,9 +78,10 @@ function setOrderEdition(edition){
  $('#payment-note').textContent=publicDemo?(edition==='classic'?'في البيع الحقيقي، تدفع المبلغ عند الاستلام. هذه تجربة فقط.':'في البيع الحقيقي، تظهر معلومات التحويل بعد التأكيد. لا تحول أي مبلغ أثناء التجربة.'):(edition==='classic'?'الدفع عند الاستلام: ادفع المجموع عند استلام طلبك.':'بعد التأكيد، تظهر معلومات التحويل وإرفاق الإثبات. لن يتم الشحن قبل التحقق من التحويل.');
  $('#summary-payment').textContent=publicDemo?'لا تدفع أي مبلغ خلال المعاينة.':edition==='classic'?'الدفع عند استلام الرواية.':'الشحن بعد التحقق من التحويل البنكي.';
  $$('[data-switch-edition]').forEach(b=>{const key=b.dataset.switchEdition;b.disabled=!editionReady(key);b.setAttribute('aria-pressed',String(key===edition));b.querySelector('small').textContent=priceFor(key)?money(priceFor(key))+(key==='classic'?' · عند الاستلام':' · تحويل بنكي'):'غير متاح حاليا'});
- setDialogError('#order-error');recalc();
+ setDialogError('#order-error');recalc();updateDedicationHint();
 }
 function validationMessage(key){
+ if(key==='dedication'&&orderForm.elements.dedication.disabled)return '';
  const value=orderForm.elements[key].value.trim();
  if(key==='dedication'&&/[<>\p{Cc}\p{Cf}]/u.test(value))return 'أدخل اسمًا صالحًا للإهداء.';
  if(key==='name'&&value.length<2)return 'يرجى إدخال الاسم الكامل.';
@@ -110,13 +114,28 @@ deliveryKeys.forEach(key=>{
  const f=orderForm.elements[key];f.addEventListener('blur',()=>{if(!publicDemo&&f.value.trim())validateField(key)});
  f.addEventListener('input',()=>{if(f.getAttribute('aria-invalid')==='true')validateField(key);clearFieldSummary()});
 });
+function updateDedicationHint(){
+ $('#dedication-info').textContent=selected==='classic'?'اسم الشخص الذي تهدي إليه الرواية. الإهداء المكتوب من الكاتب خاص بنسخة الكاتب.':'الاسم الذي ترغب في كتابة الإهداء له.';
+}
+function syncRecipient(){
+ const gift=orderForm.elements.recipient.value==='gift';
+ const input=orderForm.elements.dedication;
+ $('#dedication-field').hidden=!gift;
+ input.disabled=!gift;
+ $('#sample-gift').hidden=!gift||!publicDemo;
+ if(!gift){input.value='';input.removeAttribute('aria-invalid');$('#dedication-error').textContent='';$('#sample-gift').textContent='تجربة اسم افتراضي للإهداء';clearFieldSummary();}
+ updateDedicationHint();
+}
+orderForm.querySelectorAll('input[name="recipient"]').forEach(r=>r.addEventListener('change',syncRecipient));
 $('#sample-gift').onclick=()=>{
  const input=$('#dedication');
  input.value=input.value?'':'اسم تجريبي';
  $('#sample-gift').textContent=input.value?'حذف الاسم التجريبي':'تجربة اسم افتراضي للإهداء';
 };
 function updateReview(){
- $('#review-recipient').textContent=$('#recipient').selectedOptions[0].textContent;
+ const gift=orderForm.elements.recipient.value==='gift';
+ $('#review-recipient').textContent=gift?'هدية لشخص آخر':'لنفسي';
+ $('#review-dedication-row').hidden=!gift;
  for(const k of deliveryKeys){const node=$('#review-'+k);if(node)node.textContent=orderForm.elements[k].value.trim()||'—';}
  $('#review-note-row').hidden=!orderForm.elements.note.value.trim();
  recalc();
@@ -140,9 +159,10 @@ function nextStep(){
 function openOrder(edition){
  if(!editionReady(edition)||orderSubmitting)return;
  publicDemo=demoAvailable();$('#order-body').hidden=false;$('#order-success').hidden=true;$('#order-success').replaceChildren();
- orderForm.reset();$('#sample-gift').hidden=!publicDemo;$('#sample-gift').textContent='تجربة اسم افتراضي للإهداء';$('#order-note').open=false;orderForm.elements.quantity.value=1;
+ orderForm.reset();$('#sample-gift').textContent='تجربة اسم افتراضي للإهداء';$('#order-note').open=false;orderForm.elements.quantity.value=1;
  clearFieldSummary();
  deliveryKeys.forEach(key=>{const f=orderForm.elements[key];f.readOnly=publicDemo;f.value=publicDemo?sampleData[key]:'';f.removeAttribute('aria-invalid');const error=$('#'+key+'-error');if(error)error.textContent=''});
+ syncRecipient();
  $('#checkout-mode').hidden=!(publicDemo||cfg.preview);$('#checkout-mode').textContent=publicDemo?'طلب تجريبي فقط · لا يتم تسجيل البيانات أو شحن أي طلب.':'معاينة محلية؛ سيتم تسجيل طلب تجريبي فقط.';
  $('#summary-mode').hidden=!(publicDemo||cfg.preview);
  $('#delivery-intro').textContent=publicDemo?'هذه بيانات وهمية جاهزة للمعاينة، ولا يتم إرسال أي معلومات.':'أدخل البيانات التي سيُرسل إليها طلبك.';

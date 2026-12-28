@@ -131,3 +131,83 @@
  #order-dialog .checkout-layout{gap:.8rem}
  #order-dialog .checkout-fields textarea{min-height:78px}
 }
+
+/* V10.5 checkout — designed as a calm, paper-like three-step experience. */
+.lake #order-dialog{--checkout-paper:#fffdf5;--checkout-ink:#123b38;--checkout-accent:#9b7232;--checkout-line:#cdd9ce;background:#f7f5eb;border-color:#d3c19b;border-radius:22px;box-shadow:0 25px 85px #082c2c61}
+.checkout-eyebrow{font:700 .72rem/1.5 Sans;color:#85632e;margin-bottom:.25rem}
+#order-dialog .checkout-head h2{font-weight:700;color:var(--checkout-ink)}
+#order-dialog .checkout-head .icon-button{border-color:#bdcbbf;background:#fffdf6;color:var(--checkout-ink)}
+.checkout-mode{color:#765725;background:#f1e7cd;padding:.35rem .65rem;border-radius:7px;line-height:1.55;display:inline-block}
+.checkout-steps{padding:.75rem .85rem;background:#e9eee4;border:1px solid #d5dfd2;border-radius:12px;margin-bottom:1.4rem}
+.checkout-steps li .step-number{width:32px;height:32px;background:#f9faf4}
+.checkout-steps li[aria-current=step] .step-number{background:var(--checkout-ink);color:#fff4d8;box-shadow:0 0 0 3px #d8d0aa}
+.checkout-steps li.done .step-number{background:#d2dfd2}
+.checkout-pane{background:var(--checkout-paper);border:1px solid #d9dfd2;border-radius:15px;padding:clamp(.85rem,2vw,1.4rem)}
+.checkout-pane h3{font-weight:700;color:var(--checkout-ink);font-size:clamp(1.6rem,3vw,2rem)}
+.checkout-intro{font-size:.83rem;color:#436258;line-height:1.75}
+#order-dialog .edition-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+#order-dialog .edition-switch button{position:relative;display:flex;flex-direction:column;justify-content:flex-start;min-height:160px;gap:.5rem;text-align:center;padding:1.05rem .55rem .65rem;border-radius:12px;background:#f2f5ee;align-items:center}
+#order-dialog .edition-switch button img{width:52px;height:auto;aspect-ratio:1349/2100}
+#order-dialog .edition-switch button b{font:700 1.13rem/1.4 Naskh}
+#order-dialog .edition-switch button small{font-size:.73rem;color:#37594f}
+#order-dialog .edition-switch button[aria-pressed=true]{background:#e5eee2;border-color:#28594d;box-shadow:inset 0 0 0 1px #28594d}
+#order-dialog .edition-switch button[data-switch-edition=collector][aria-pressed=true]{background:#fbefd1;border-color:#9f7532;box-shadow:inset 0 0 0 1px #9f7532}
+#order-dialog .edition-switch .radio-mark{position:absolute;inset:9px 9px auto auto}
+.checkout-aside{border-radius:15px;background:linear-gradient(140deg,#e6eee4,#f0f1e6);box-shadow:0 8px 28px #173c3410;border-color:#c6d3c6}
+#order-dialog .cost-breakdown .total-line b{font-family:Naskh,serif;font-size:1.65rem;color:#163d37}
+#order-dialog .checkout-fields{gap:.85rem .7rem}
+#order-dialog .checkout-fields label{font:700 .84rem/1.5 Sans;gap:.3rem;color:#21443f}
+#order-dialog .checkout-fields input,#order-dialog .checkout-fields textarea{min-height:50px;background:#fffdf7;border-color:#bbcbbd;border-radius:10px;box-shadow:0 1px 2px #193a3310}
+#order-dialog .checkout-fields :is(input,textarea):focus{outline:2px solid #719b82;outline-offset:1px;border-color:#537f68}
+#order-dialog .checkout-fields :is(input,textarea):read-only{background:#eef1e7;color:#34594d}
+.required-mark{color:#a16b29}.optional-label{font-weight:400;font-size:.72rem;color:#617368}
+.recipient-choice{border:0;padding:.6rem 0 0;margin:.2rem 0 0;min-width:0;border-top:1px solid #d4ddd0}
+.recipient-choice legend{padding-inline-end:.55rem;font:700 .86rem/1.5 Sans;color:#1b413a}
+.recipient-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+#order-dialog .recipient-option{position:relative;display:block;cursor:pointer;min-width:0}
+#order-dialog .recipient-option input{position:absolute;width:1px;height:1px;min-height:0;opacity:0;padding:0;clip-path:inset(50%)}
+.recipient-card{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;text-align:center;gap:.45rem;min-height:62px;padding:.6rem .45rem;background:#f5f6ed;border:1px solid #bfcebe;border-radius:10px;position:relative;color:#375d51;line-height:1.4}
+.recipient-card svg{flex:none}
+.recipient-card i{width:14px;height:14px;border-radius:50%;border:1px solid #87a191;flex:none}
+.recipient-option input:checked+.recipient-card{border-color:#2e6355;background:#e0ebdd;color:#1b493d;box-shadow:inset 0 0 0 1px #2e6355}
+.recipient-option input:checked+.recipient-card i{background:#27584b;border:3px solid #e0ebdd;box-shadow:0 0 0 1px #27584b}
+.recipient-option input:focus-visible+.recipient-card{outline:3px solid #9a7337;outline-offset:3px}
+.dedication-field{border-inline-start:3px solid #c8a15c;background:#f7f0dc;border-radius:9px;padding:.7rem .8rem;display:grid;gap:.5rem}
+#order-dialog #dedication-info{font-size:.73rem;color:#654c24;line-height:1.55}
+#order-dialog #sample-gift{background:#e9dcc0;border:1px solid #c8b17d;color:#4f3d1c;min-height:44px;border-radius:8px;font-size:.78rem;padding:.4rem .6rem}
+.order-note{grid-column:1/-1;margin-top:.3rem;border:1px dashed #c5d2c5;border-radius:10px;padding:.4rem .7rem;background:#f4f6ee}
+.order-note summary{min-height:44px;display:flex;align-items:center;font-size:.79rem;color:#426658;cursor:pointer}
+.order-note summary:before{content:"+";font-size:1.2rem;margin-inline-end:.5rem;color:#946b2c}
+.order-note[open] summary:before{content:"−"}
+#order-dialog .checkout-actions .button{min-height:52px}
+.review-details{background:#fbfcf5;border-color:#cdd9ce}
+@media(prefers-reduced-motion:no-preference){.recipient-card{transition:background .18s,border-color .18s,box-shadow .18s}.dedication-field:not([hidden]){animation:step-in .23s var(--ease)}}
+@media(max-width:740px){
+ .lake #order-dialog{width:calc(100% - 12px);max-height:calc(100dvh - 12px);padding:clamp(.75rem,3.3vw,1rem);border-radius:16px}
+ .checkout-eyebrow{font-size:.64rem}
+ #order-dialog .checkout-head{gap:.5rem;margin-bottom:.65rem}
+ #order-dialog .checkout-head h2{font-size:1.85rem}
+ .checkout-mode{font-size:.67rem;padding:.28rem .42rem;margin-top:.3rem}
+ .checkout-steps{padding:.6rem .55rem;margin-bottom:.75rem;gap:.25rem}
+ .checkout-steps li .step-number{width:26px;height:26px}
+ .checkout-steps li{font-size:.73rem}
+ .checkout-pane{padding:.75rem .65rem;border-radius:12px}
+ .checkout-pane h3{font-size:1.6rem}
+ #order-dialog .edition-options{gap:.5rem}
+ #order-dialog .edition-switch button{padding:.9rem .25rem .5rem;min-height:148px}
+ #order-dialog .edition-switch button img{width:42px}
+ #order-dialog .edition-switch button b{font-size:1rem;line-height:1.35}
+ #order-dialog .edition-switch button small{font-size:.65rem;line-height:1.4}
+ #order-dialog .edition-switch .radio-mark{width:16px;height:16px;inset:8px 7px auto auto}
+ #order-dialog .cost-breakdown .total-line b{font-size:1.25rem}
+ #order-dialog .checkout-fields{gap:.65rem}
+ #order-dialog .checkout-fields label{font-size:.76rem}
+ #order-dialog .checkout-fields input,#order-dialog .checkout-fields textarea{font-size:1rem;min-height:48px}
+ .recipient-card{min-height:58px;font-size:.73rem;gap:.3rem;padding:.55rem .3rem;flex-wrap:wrap}
+ .recipient-card svg{width:18px;height:18px}
+ .recipient-card i{width:12px;height:12px}
+ #order-dialog .checkout-actions .button{min-height:48px}
+}
+@media(max-width:365px){.checkout-steps li .step-number{width:23px;height:23px}.recipient-options{gap:.4rem}.recipient-card{font-size:.69rem}}
+
+#order-dialog .recipient-option input[type=radio]{min-height:0!important;padding:0!important}

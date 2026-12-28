@@ -34,6 +34,15 @@ test('recipient, optional dedication and private admin summary',async()=>{
   assert.equal(track.data.dedication,undefined);
  }
 });
+test('self orders do not retain a dedication; gift names are optional',async()=>{
+ const {req}=setup(),cookie=await login(req);
+ for(const extra of [{recipient:'self',dedication:'اسم افتراضي'},{recipient:'gift'},{}]){
+  const result=await req('/api/orders','POST',{...order('classic'),...extra});
+  assert.equal(result.status,201);
+  const row=(await req('/api/admin/orders','GET',undefined,cookie)).data.orders.find(o=>o.id===result.data.id);
+  assert.equal(row.recipient,extra.recipient||'self');assert.equal(row.dedication,null);
+ }
+});
 test('additive migration retains historical order with no recipient data',()=>{
  const sql=new DatabaseSync(':memory:');
  sql.exec('CREATE TABLE orders(id TEXT PRIMARY KEY,total INTEGER);INSERT INTO orders VALUES(1,29900)');
