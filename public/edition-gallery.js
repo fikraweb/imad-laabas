@@ -5,7 +5,7 @@ const titles=['classic','collector','both'];
 const tabs=[...dialog.querySelectorAll('[data-photo]')];
 const photos={
  classic:{src:'/assets/book-classic.webp',width:1349,height:2100,alt:'الغلاف الأمامي للنسخة العادية',caption:'الغلاف الأمامي للنسخة العادية'},
- collector:{src:'/assets/book-gold.webp',width:1349,height:2100,alt:'الغلاف الأمامي لنسخة الكاتب بالطابع الذهبي',caption:'الغلاف الأمامي لنسخة الكاتب'},
+ collector:{src:'/assets/book-gold-dots.svg',width:900,height:1401,alt:'الغلاف الأمامي لنسخة الكاتب بالطابع الذهبي',caption:'الغلاف الأمامي لنسخة الكاتب'},
  both:{src:'/assets/editions.webp',width:1600,height:1234,alt:'غلافا النسخة العادية ونسخة الكاتب جنبًا إلى جنب',caption:'مقارنة الغلافين'}
 };
 let current=0,gesture=null;

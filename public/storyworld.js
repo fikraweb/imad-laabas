@@ -65,3 +65,20 @@ reduced.addEventListener('change', () => { if (!drag) turn(destination) })
 angle = 49
 lift = 9
 turn(0, 1380)
+
+let inView = !('IntersectionObserver' in window)
+function syncFloat(){
+  const running = inView && !document.hidden && !drag && !reduced.matches
+  book.style.setProperty('--float-state', running ? 'running' : 'paused')
+}
+if (!inView) {
+  const visibility = new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting
+    syncFloat()
+  })
+  visibility.observe(book)
+}
+for (const event of ['pointerdown','pointerup','pointercancel','lostpointercapture']) book.addEventListener(event, syncFloat)
+document.addEventListener('visibilitychange', syncFloat)
+reduced.addEventListener('change', syncFloat)
+syncFloat()

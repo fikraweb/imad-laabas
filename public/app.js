@@ -9,12 +9,17 @@ const notify=t=>{const box=$('#toast');box.textContent=t;box.classList.add('show
 const menuBtn=$('#menu'),navDialog=$('#navigation-dialog');
 menuBtn.addEventListener('click',()=>{if(!navDialog.open){navDialog.showModal();menuBtn.setAttribute('aria-expanded','true')}});
 navDialog.addEventListener('close',()=>menuBtn.setAttribute('aria-expanded','false'));
-$$('#main-nav a,#main-nav button,.navigation-header .brand').forEach(link=>link.addEventListener('click',()=>{
+$$('#main-nav a,#main-nav button').forEach(link=>link.addEventListener('click',()=>{
  if(navDialog.open)navDialog.close();
  if(link.matches('a[href^="#"]')){const target=$(link.getAttribute('href'));requestAnimationFrame(()=>target?.focus({preventScroll:true}))}
 }));
 $('#year').textContent=new Date().getFullYear();
-$$('dialog').forEach(d=>{d.querySelector('[data-close]').addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target===d&&!(d.id==='order-dialog'&&orderSubmitting))d.close()})});
+$$('dialog').forEach(d=>{d.querySelector('[data-close]').addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target!==d||(d.id==='order-dialog'&&orderSubmitting))return;
+ if(d===navDialog){
+  const r=d.getBoundingClientRect();
+  if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)return;
+ }
+ d.close()})});
 function setDialogError(s,t=''){$(s).textContent=t}
 function priceFor(v){return cfg?.products?.[v]?.price??null}
 function stockFor(v){return cfg?.products?.[v]?.stock??null}
@@ -50,7 +55,7 @@ function recalc(){
 }
 function setOrderEdition(edition){
  if(!editionReady(edition)||orderSubmitting)return;selected=edition;orderForm.elements.edition.value=edition;orderForm.elements.quantity.max=String(maxQuantity());orderForm.elements.quantity.value=String(quantityValue());
- $('#order-cover').src=edition==='collector'?'/assets/book-gold.webp':'/assets/book-classic.webp';
+ $('#order-cover').src=edition==='collector'?'/assets/book-gold-dots.svg':'/assets/book-classic.webp';
  $('#selected-edition').textContent=names[edition];
  $('#selected-payment').textContent=edition==='classic'?'الدفع عند الاستلام':'التحويل البنكي قبل الشحن';
  $('#payment-note').textContent=publicDemo?(edition==='classic'?'في البيع الحقيقي، تدفع المبلغ عند الاستلام. هذه تجربة فقط.':'في البيع الحقيقي، تظهر معلومات التحويل بعد التأكيد. لا تحول أي مبلغ أثناء التجربة.'):(edition==='classic'?'الدفع عند الاستلام: ادفع المجموع عند استلام طلبك.':'بعد التأكيد، تظهر معلومات التحويل وإرفاق الإثبات. لن يتم الشحن قبل التحقق من التحويل.');
