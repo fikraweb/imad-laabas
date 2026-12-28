@@ -57,3 +57,14 @@ npm test
 التوصيل متضمن في السعر. يُرجع الكتالوج 12000 و22000 سنتيمًا عند غياب أثمنة محفوظة، وتُحتسب الطلبات الجديدة دون رسوم توصيل إضافية. تبقى مبالغ الطلبات السابقة كما سُجلت.
 
 V10.1 — Fresh databases use schema.sql. Existing V10 databases require migrations/002-order-recipient.sql exactly once before the updated Worker. Both new fields are nullable for historical orders. Never run this migration during private review.
+
+
+## V10.9 — سلة مختلطة (mixed cart)
+
+- One delivery form and a single cart tracking reference; each chosen edition is represented by one existing order row for independent payment, stock reservations and receipt tracking.
+- Collector payment: bank transfer before shipment. Classic payment: cash on delivery. One delivery amount is allocated at most once; both current prices include delivery.
+- Each copy can be a gift with optional dedication. Only admin can see the per-copy list; public tracking omits contact and dedication data. Browser storage keeps quantities only.
+- Group creation uses a transactional D1 batch, server-calculated prices, inventory guard triggers, and a cryptographically random client checkout key used for safe retries. No production order activation or banking data changes.
+- Before activating real grouped checkout, apply the idempotent **003-mixed-cart.sql** migration to the existing D1 database using an authorized account. Never reset the production database or rerun destructive schema changes. The new cart_ready catalog flag reports schema availability; legacy single-edition API, catalog and administration remain usable before migration, and public demo remains browser-only.
+- Migration verification: SELECT name FROM sqlite_master WHERE type IN ('table','index') AND name IN ('cart_orders','cart_order_items','cart_items_group') ORDER BY name; (three rows expected); and GET /api/catalog should return cart_ready: true while keeping canOrder: false until seller approves activation.
+- Validate locally with npm test; tests use in-memory SQLite only.

@@ -15,13 +15,14 @@
 <link rel="preload" href="/assets/book-gold-dots.svg" as="image">
 <link rel="preload" href="/assets/cover-title.svg" as="image" crossorigin>
 <link rel="preload" href="/assets/ArefRuqaa-Bold.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="/lake.css"><link rel="stylesheet" href="/checkout.css">
+<link rel="stylesheet" href="/lake.css"><link rel="stylesheet" href="/checkout.css"><link rel="stylesheet" href="/cart.css">
 <script type="module" src="/app.js"></script><script type="module" src="/storyworld.js"></script>
 </head>
 <body class="lake">
 <a class="skip" href="#main">انتقل إلى المحتوى</a>
 <header class="site-header">
   <button id="menu" type="button" class="menu-toggle" aria-expanded="false" aria-controls="navigation-dialog" aria-haspopup="dialog" aria-label="القائمة"><span aria-hidden="true" class="menu-bars"></span><span class="menu-label">القائمة</span></button>
+  <button id="cart-button" type="button" class="cart-trigger" aria-label="سلة المشتريات، 0 نسخ" aria-haspopup="dialog" aria-controls="cart-dialog"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h16l1 13H3L4 8zM8 9V6a4 4 0 0 1 8 0v3"/></svg><span class="cart-trigger-text">السلة</span><b id="cart-count">0</b></button>
 </header>
 <dialog id="navigation-dialog" class="navigation-dialog" aria-label="القائمة الرئيسية" data-section="top">
   <div class="nav-scene" aria-hidden="true">
@@ -148,6 +149,43 @@
     <a href="#top" aria-label="العودة إلى أعلى الصفحة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V3m-7 7 7-7 7 7"/></svg></a>
   </div>
 </footer>
+<dialog id="cart-dialog" aria-labelledby="cart-title">
+  <header class="cart-head"><div><p class="cart-kicker">مكتبة عماد لعباس</p><h2 id="cart-title" tabindex="-1">سلة مشترياتك</h2><p class="cart-demo" id="cart-demo" hidden>معاينة تجريبية فقط · لا يتم شحن أي طلب.</p></div><button class="cart-close icon-button" data-close type="button" aria-label="إغلاق السلة"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></header>
+  <div id="cart-body">
+    <ol class="cart-steps" aria-label="مراحل الطلب"><li data-cart-marker="0" aria-current="step"><b>1</b><span>السلة</span></li><li data-cart-marker="1"><b>2</b><span>التوصيل والإهداء</span></li><li data-cart-marker="2"><b>3</b><span>المراجعة</span></li></ol>
+    <div class="cart-layout">
+      <form id="cart-form" novalidate>
+        <section data-cart-step="0" aria-labelledby="cart-step-0">
+          <h3 id="cart-step-0" tabindex="-1">نسخك المختارة</h3><p class="cart-intro">اجمع نسخك المفضلة في طلب واحد، وعدّل الكميات قبل المتابعة.</p>
+          <div id="cart-lines"></div><p id="cart-empty" class="cart-empty" hidden>سلتك فارغة. اختر رواية وابدأ رحلتك.</p><button type="button" class="cart-secondary" id="cart-continue">مواصلة التسوق <span aria-hidden="true">←</span></button>
+        </section>
+        <section data-cart-step="1" hidden aria-labelledby="cart-step-1">
+          <h3 id="cart-step-1" tabindex="-1">بيانات التوصيل</h3><p class="cart-intro">عنوان واحد لجميع النسخ. حدّد بعدها النسخ التي ترغب في إهدائها.</p>
+          <div class="cart-fields">
+            <label>الاسم الكامل <span aria-hidden="true">*</span><input name="name" autocomplete="name" required minlength="2" maxlength="100"></label>
+            <label>رقم الهاتف <span aria-hidden="true">*</span><input name="phone" type="tel" autocomplete="tel" dir="ltr" required minlength="8" maxlength="20"></label>
+            <label>المدينة <span aria-hidden="true">*</span><input name="city" autocomplete="address-level2" required minlength="2" maxlength="100"></label>
+            <label class="cart-wide">عنوان التوصيل <span aria-hidden="true">*</span><textarea name="address" autocomplete="street-address" required minlength="4" maxlength="500" rows="3"></textarea></label>
+            <label class="cart-wide">ملاحظة للتوصيل (اختياري)<textarea name="note" maxlength="500" rows="2"></textarea></label>
+          </div>
+          <div class="cart-gifts-head"><h3>هل بعض النسخ هدية؟</h3><p class="cart-intro">يمكنك تحديد كل نسخة على حدة. الأسماء اختيارية، والإهداء المكتوب من الكاتب خاص بنسخة الكاتب.</p></div>
+          <div id="cart-gifts"></div>
+        </section>
+        <section data-cart-step="2" hidden aria-labelledby="cart-step-2">
+          <h3 id="cart-step-2" tabindex="-1">راجع طلبك</h3><p class="cart-intro">طلب واحد للتوصيل. يُفصل المبلغ حسب طريقة الدفع لكل نسخة.</p>
+          <div class="cart-review" id="cart-review"></div>
+          <p class="cart-review-note" id="cart-review-note"></p>
+        </section>
+        <p id="cart-error" class="error" role="alert" tabindex="-1" hidden></p>
+        <div class="cart-actions"><button id="cart-back" class="cart-secondary" type="button" hidden>السابق</button><button id="cart-next" class="button primary" type="button">متابعة إلى التوصيل <span aria-hidden="true">←</span></button><button id="cart-submit" class="button primary" type="submit" hidden>تأكيد الطلب</button></div>
+      </form>
+      <aside class="cart-totals" aria-label="ملخص المبلغ"><p class="cart-kicker">تفاصيل الأداء</p><h3>ملخص طلبك</h3><div id="cart-breakdown"></div><div class="cart-pay-row"><span>التوصيل</span><strong id="cart-shipping">مشمول في السعر</strong></div><div class="cart-pay-row cart-grand"><span>المجموع الكلي</span><strong id="cart-total" aria-live="polite">0 درهم</strong></div>
+      <div class="cart-payment-split"><div id="cart-transfer-row" hidden><span>التحويل البنكي قبل الشحن</span><strong id="cart-transfer"></strong></div><div id="cart-cod-row" hidden><span>الدفع عند الاستلام</span><strong id="cart-cod"></strong></div></div>
+      <p class="cart-intro" id="cart-payment-hint">التوصيل مشمول في الطلب، ولا يُحسب لكل نسخة.</p></aside>
+    </div>
+  </div>
+  <div id="cart-success" class="cart-success" hidden aria-live="polite"></div>
+</dialog>
 <dialog id="order-dialog" aria-labelledby="order-title" class="checkout-dialog">
   <div class="dialog-head checkout-head">
     <div><p class="checkout-eyebrow">رحلتك مع الرواية</p><h2 id="order-title" tabindex="-1">اطلب نسختك</h2><p id="checkout-mode" class="checkout-mode" hidden>طلب تجريبي فقط · لا يتم تسجيل البيانات أو شحن أي طلب.</p></div>

@@ -35,3 +35,5 @@
 /* V6.2: tested on populated order cards, including small tracking numbers. */
 .admin-v4 .order-top bdi{color:#425c52;font-size:.76rem;font-variant-numeric:tabular-nums}
 .admin-v4 .order-top .order-date{color:#4c665a}
+
+.cart-admin-group{color:#276258;font-weight:700;overflow-wrap:anywhere}.cart-admin-copies{grid-column:1/-1;border-top:1px solid #b8cbbf;padding-top:.65rem}.cart-admin-copies p{margin:.3rem 0;font-size:.88rem}

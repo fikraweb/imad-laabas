@@ -1,3 +1,4 @@
+import {installCart} from './cart.js';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const money=v=>new Intl.NumberFormat('ar-MA',{style:'decimal',maximumFractionDigits:2}).format(v/100)+' د.م.';
 const names={classic:'النسخة العادية',collector:'نسخة الكاتب'};
@@ -35,7 +36,7 @@ for(const link of navAnchors){
  link.addEventListener('focus',()=>selectNavScene(link));
 }
 $('#year').textContent=new Date().getFullYear();
-$$('dialog').forEach(d=>{d.querySelector('[data-close]').addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target!==d||(d.id==='order-dialog'&&orderSubmitting))return;
+$$('dialog').forEach(d=>{d.querySelector('[data-close]').addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target!==d||(d.id==='order-dialog'&&orderSubmitting)||(d.id==='cart-dialog'&&d.dataset.busy==='true'))return;
  if(d===navDialog){
   const r=d.getBoundingClientRect();
   if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)return;
@@ -56,10 +57,11 @@ function renderConfig(){
  const preview=$('#preview-note'),isDemo=demoAvailable();preview.hidden=!(cfg.preview||isDemo);
  preview.textContent=cfg.preview?'معاينة محلية؛ الطلبات هنا تجريبية ومنفصلة عن البيع الحقيقي.':'الطلب متاح للتجربة فقط. لا تُحفظ بيانات ولا تُحصّل مبالغ.';
  $$('[data-price]').forEach(x=>{const p=priceFor(x.dataset.price);x.textContent=p?new Intl.NumberFormat('ar-MA',{maximumFractionDigits:2}).format(p/100)+' درهم':'يُحدّد لاحقًا'});
- $$('[data-order]').forEach(b=>{const edition=b.dataset.order,stock=stockFor(edition),ready=editionReady(edition);b.disabled=!ready;b.textContent=stock===0?'نفدت النسخة':ready?'اطلب الآن':'سيتاح الطلب قريبًا';
- b.setAttribute('aria-label',ready?(isDemo?'اطلب الآن، تجربة طلب ':'اطلب الآن: ')+names[edition]:b.textContent+' - '+names[edition]);
+ $$('[data-order]').forEach(b=>{const edition=b.dataset.order,stock=stockFor(edition),ready=editionReady(edition);b.disabled=!ready;b.textContent=stock===0?'نفدت النسخة':ready?(cfg.cart_ready||isDemo?'أضف إلى السلة':'اطلب الآن'):'سيتاح الطلب قريبًا';
+ b.setAttribute('aria-label',ready?(cfg.cart_ready||isDemo?'أضف إلى السلة: ':'اطلب الآن: ')+names[edition]:b.textContent+' - '+names[edition]);
 });
  $$('[data-stock]').forEach(x=>{const stock=stockFor(x.dataset.stock);x.hidden=stock===null;if(stock!==null)x.textContent=stock===0?'نفدت النسخة':stock<=5?'تبقّى '+stock+' نسخة':'متوفرة في المخزون';x.classList.toggle('stock-low',stock!==null&&stock<=5)});
+ window.dispatchEvent(new CustomEvent('store:catalog',{detail:cfg}));
 }
 async function loadConfig(){try{cfg=await api('/api/catalog');renderConfig()}catch(e){$$('[data-price]').forEach(x=>x.textContent='يُحدّد لاحقًا');$$('[data-order]').forEach(b=>{b.disabled=true;b.textContent='تعذر تحميل معلومات الطلب'});notify('تعذر تحميل معلومات الطلب. أعد تحميل الصفحة.')}}loadConfig();
 function maxQuantity(){return Math.max(1,Math.min(10,stockFor(selected)??10))}
@@ -172,7 +174,7 @@ function openOrder(edition){
  $('#submit-order').textContent=publicDemo?'تأكيد الطلب التجريبي':'تأكيد الطلب';
  setOrderEdition(edition);setStep(0,false);orderDialog.showModal();orderDialog.scrollTop=0;$('#order-title').focus({preventScroll:true});
 }
-$$('[data-order]').forEach(b=>b.addEventListener('click',()=>openOrder(b.dataset.order)));
+$$('[data-order]').forEach(b=>b.addEventListener('click',()=>{if(cfg?.cart_ready||demoAvailable())cart.add(b.dataset.order);else openOrder(b.dataset.order)}));
 $$('[data-switch-edition]').forEach(b=>b.addEventListener('click',()=>setOrderEdition(b.dataset.switchEdition)));
 $('#checkout-next').addEventListener('click',nextStep);
 $('#checkout-back').addEventListener('click',()=>setStep(currentStep-1));
@@ -210,7 +212,7 @@ orderForm.addEventListener('submit',async e=>{
 orderDialog.addEventListener('cancel',e=>{if(orderSubmitting)e.preventDefault()});
 function openTrack(id='',token=''){const f=$('#track-form');f.elements.id.value=id;f.elements.token.value=token;$('#track-result').replaceChildren();setDialogError('#track-error');if(!$('#track-dialog').open)$('#track-dialog').showModal();if(id&&token)getTrack(id,token)}
 $$('[data-track]').forEach(b=>b.addEventListener('click',()=>openTrack()));
-async function getTrack(id,token){setDialogError('#track-error');try{const o=await api('/api/orders/track',{method:'POST',body:JSON.stringify({id:id.trim(),token:token.trim()})});trackContext={id:id.trim(),token:token.trim()};renderTrack(o)}catch(e){$('#track-result').replaceChildren();setDialogError('#track-error',e.message)}}
+async function getTrack(id,token){setDialogError('#track-error');try{const o=await api('/api/orders/track',{method:'POST',body:JSON.stringify({id:id.trim(),token:token.trim()})});trackContext={id:id.trim(),token:token.trim()};if(Array.isArray(o.orders))cart.renderTracking(o,trackContext.token);else renderTrack(o)}catch(e){$('#track-result').replaceChildren();setDialogError('#track-error',e.message)}}
 async function prepareProof(file){
  if(!file)return null;if(file.size<=1000000)return file;
  if(file.size>12000000||!['image/jpeg','image/png'].includes(file.type)||typeof createImageBitmap!=='function')throw new Error('الملف كبير جدًا. اختر صورة أو PDF بحجم لا يتجاوز 1 ميغابايت.');
@@ -230,6 +232,7 @@ function renderTrack(o){
  }
 }
 $('#track-form').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;getTrack(f.elements.id.value,f.elements.token.value)});
+const cart=installCart({api,notify,money,openTrack,renderBank,makeTrackURL,makeCopyButton,getConfig:()=>cfg,reloadConfig:loadConfig});
 if(location.hash.startsWith('#track=')){try{const [id,token]=location.hash.slice(7).split(':').map(decodeURIComponent);if(id&&token)openTrack(id,token)}catch{}}
 
 // Stage only the visible spread. Every card remains readable without JS.
