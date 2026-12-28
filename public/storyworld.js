@@ -2,7 +2,7 @@ const book = document.querySelector('#book-scene')
 const object = document.querySelector('#book-object')
 const status = document.querySelector('#book-status')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-let angle = 0, lift = 0, frame, drag, destination = 0, turning = false, paused = false;
+let angle = 0, lift = 0, frame, drag, destination = 0, turning = false;
 const wide=matchMedia("(min-width:851px)")
 
 function paint() {
@@ -67,7 +67,7 @@ book.addEventListener('keydown', e => {
 reduced.addEventListener('change', () => { if (!drag) turn(destination) })
 let inView = !('IntersectionObserver' in window)
 function syncFloat(){
-  const running = inView && !document.hidden && !drag && !turning && !paused && !reduced.matches && !book.matches(":focus-visible") && !document.querySelector("dialog[open]")
+  const running = inView && !document.hidden && !drag && !turning && !reduced.matches && !book.matches(":focus-visible") && !document.querySelector("dialog[open]")
   book.style.setProperty('--float-state', running ? 'running' : 'paused'); book.closest('.hero-book').style.setProperty('--float-state', running ? 'running' : 'paused')
 }
 if (!inView) {
@@ -80,11 +80,6 @@ if (!inView) {
 for (const event of ['pointerdown','pointerup','pointercancel','lostpointercapture']) book.addEventListener(event, syncFloat)
 document.addEventListener('visibilitychange', syncFloat)
 for(const event of ['focusin','focusout'])book.addEventListener(event,()=>requestAnimationFrame(syncFloat))
-const motionToggle=document.querySelector('#motion-toggle')
-motionToggle.addEventListener('click',()=>{
- paused=!paused;motionToggle.setAttribute('aria-pressed',String(paused));
- motionToggle.querySelector('span').textContent=paused?'استئناف حركة الكتاب':'إيقاف حركة الكتاب';syncFloat()
-})
 const dialogs=new MutationObserver(syncFloat);
 document.querySelectorAll('dialog').forEach(d=>dialogs.observe(d,{attributes:true,attributeFilter:['open']}));
 wide.addEventListener('change',paint);

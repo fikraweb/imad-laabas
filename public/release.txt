@@ -1,1 +1,1 @@
-V10.9 - mixed cart, split payment and individual gifts
+V10.10 - simplified navigation and direct mixed-edition checkout
