@@ -68,7 +68,7 @@ reduced.addEventListener('change', () => { if (!drag) turn(destination) })
 let inView = !('IntersectionObserver' in window)
 function syncFloat(){
   const running = inView && !document.hidden && !drag && !turning && !paused && !reduced.matches && !book.matches(":focus-visible") && !document.querySelector("dialog[open]")
-  book.style.setProperty('--float-state', running ? 'running' : 'paused')
+  book.style.setProperty('--float-state', running ? 'running' : 'paused'); book.closest('.hero-book').style.setProperty('--float-state', running ? 'running' : 'paused')
 }
 if (!inView) {
   const visibility = new IntersectionObserver(([entry]) => {

@@ -588,3 +588,45 @@ h2{font:700 clamp(36px,4vw,64px)/1.5 Ruqaa,Naskh}
  .hero .button{margin-top:.55rem;min-height:46px;width:min(85%,250px)}
  .hero-statement{font-size:13px;line-height:1.55}
 }
+
+/* V10.8 - original printed spine, compact cinematic menu and edition order. */
+.book-object{--half:calc(var(--width)*.035)}
+.book-binding{background:#e9eeea url('/assets/book-spine-108.webp') center/auto 100% no-repeat;box-shadow:inset 1px 0 2px #17343128,inset -1px 0 2px #17343120}
+.book-drag-cue{position:absolute;bottom:-9px;left:-29px;z-index:3;display:inline-flex;align-items:center;gap:6px;padding:4px 11px 5px;border:1px solid #a3925b75;border-radius:30px;background:#f4f4e9e8;color:#315a54;box-shadow:0 5px 16px #16393824;font:700 12px/1.2 Sans;pointer-events:none;white-space:nowrap}
+.book-drag-cue svg{width:37px;height:25px;overflow:visible}
+.book-drag-cue span{padding-top:1px}
+@media(prefers-reduced-motion:no-preference){.book-drag-cue .cue-hand{animation:swipe-cue 2.75s 1.7s ease-in-out infinite;animation-play-state:var(--float-state,running)}@keyframes swipe-cue{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}65%{transform:translateX(6px)}}}
+@media(max-width:850px){.book-drag-cue{left:-24px;bottom:-6px;padding:3px 8px;font-size:11px}.book-drag-cue svg{width:31px;height:22px}}
+@media(max-width:350px){.book-drag-cue{left:-17px}}
+.story{background:#eaf0ea}
+.synopsis-print{display:none}
+.synopsis-text{text-align:center;color:#336985;font:700 clamp(15px,2.1vw,19px)/2.05 Sans;max-width:740px;margin:1.2rem auto .5rem}
+.synopsis-text p+p{margin-top:1.1em}
+@media(min-width:851px){.synopsis-print{display:block;width:min(100%,740px);margin:1.2rem auto .5rem}.synopsis-print img{width:100%;height:auto}.synopsis-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}}
+.navigation-dialog{inset:clamp(12px,2.5vw,32px) clamp(12px,3vw,44px) auto auto;width:min(760px,calc(100vw - 48px));height:auto;max-height:calc(100dvh - 2 * clamp(12px,2.5vw,32px));border:1px solid #d7ba7b7a;border-radius:20px;box-shadow:0 25px 80px #041b20a6;overflow:auto}
+.navigation-dialog[open]{grid-template-columns:40% 60%}
+.nav-scene{min-height:0}
+.nav-scene-cover{width:min(17vw,24svh,150px);top:44%}
+.nav-scene-caption{font-size:clamp(16px,2vw,20px);inset:auto 8% 7%;line-height:1.45}
+.nav-panel{min-height:0;padding:clamp(15px,2vw,28px);justify-content:flex-start}
+.navigation-header{padding-bottom:8px}
+.nav-kicker{font-size:13px}
+.menu-close{min-height:40px;font-size:.85rem;padding:.2rem .6rem}
+#main-nav{margin-top:8px}
+#main-nav>a{min-height:45px;font:700 23px/1.4 Naskh;padding:4px 3px;grid-template-columns:1.5rem 1fr auto;gap:.5rem}
+#main-nav .nav-tracking{height:44px;min-height:44px;font-size:1.1rem;margin-top:12px}
+.motion-control{margin:4px auto 0;min-height:44px;font-size:.74rem}
+#menu{min-height:44px;padding:.2rem .85rem;font-size:1.17rem}
+@media(max-width:850px){
+ .navigation-dialog{inset:12px 12px auto auto;width:min(360px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border-radius:17px}
+ .navigation-dialog[open]{grid-template-columns:1fr}.nav-scene{display:none}.nav-panel{padding:16px}
+ #main-nav>a{font-size:23px;min-height:44px}
+}
+@media(max-height:460px){.navigation-dialog{inset:8px 12px auto auto;max-height:calc(100dvh - 16px)}.nav-panel{padding:12px}#main-nav>a{min-height:39px;font-size:20px}#main-nav .nav-tracking{margin-top:6px}}
+@media(prefers-reduced-motion:no-preference){
+ .navigation-dialog{transform-origin:top right;transform:translate(20px,-8px) scale(.92);opacity:0;clip-path:inset(0 0 100% 35% round 20px);transition:transform .48s cubic-bezier(.17,1,.3,1),opacity .35s,clip-path .43s cubic-bezier(.17,1,.3,1),display .48s allow-discrete,overlay .48s allow-discrete}
+ .navigation-dialog[open]{transform:none;opacity:1;clip-path:inset(0 round 20px)}
+ @starting-style{.navigation-dialog[open]{transform:translate(20px,-8px) scale(.92);opacity:0;clip-path:inset(0 0 100% 35% round 20px)}}
+ .navigation-dialog::backdrop{backdrop-filter:blur(5px);background:#092f307d;transition:opacity .4s,display .48s allow-discrete,overlay .48s allow-discrete}
+ .navigation-dialog[open] #main-nav>*{animation:nav-enter .42s var(--ease) calc(90ms + var(--nav-index)*35ms) backwards}
+}
