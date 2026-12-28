@@ -13,7 +13,7 @@
 <link rel="icon" href="/assets/mark.svg?v=61" type="image/svg+xml">
 <link rel="preload" href="/assets/cover-art.webp" as="image">
 <link rel="preload" href="/assets/book-gold-dots.svg" as="image">
-<link rel="preload" href="/assets/cover-title.svg" as="image" crossorigin media="(min-width:851px)">
+<link rel="preload" href="/assets/cover-title.svg" as="image" crossorigin>
 <link rel="preload" href="/assets/ArefRuqaa-Bold.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="/lake.css"><link rel="stylesheet" href="/checkout.css">
 <script type="module" src="/app.js"></script><script type="module" src="/storyworld.js"></script>
@@ -42,7 +42,8 @@
     <button class="motion-control" id="motion-toggle" type="button" aria-pressed="false"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 4v12m6-12v12"/></svg><span>إيقاف حركة الكتاب</span></button>
   </div>
 </dialog>
-<main id="main">
+<div class="reading-progress" aria-hidden="true"></div>
+<main id="main" tabindex="-1">
   <section id="top" class="hero" tabindex="-1">
 
     <div class="shore" aria-hidden="true"></div>
@@ -57,7 +58,7 @@
 
 
         <p class="byline">الكاتب عماد العباس</p>
-        <h1><span>لا تحتاج طعما</span> <span>للاصطياد في هذه البحيرة</span></h1>
+        <h1><span>لا تحتاج طعمًا</span> <span>للاصطياد في هذه البحيرة</span></h1>
         <p class="hero-statement">رشة سحر، وجرعة أمل، ومطر يسقي الطموح.</p>
         <div class="hero-actions"><a class="button primary" href="#editions">اطلب الآن</a></div>
       </div>
@@ -69,7 +70,7 @@
           <path d="M43 15q6-1 9 4 3-5 9-4" stroke-width="1.7"/>
         </svg><h2 id="synopsis-title">ملخص الرواية</h2>
       <div class="synopsis-text">
-      <p>في «المسكن»، تعيش سبع أسر تعمل معا، ويعيش «نادار» مع والده وجدته حياة بسيطة، لا يعرف من العالم أبعد من حدودها.</p>
+      <p>في «المسكن»، تعيش سبع أسر تعمل معًا، ويعيش «نادار» مع والده وجدته حياة بسيطة، لا يعرف من العالم أبعد من حدودها.</p>
       <p>في شتائه الحادي عشر، يستيقظ ذات صباح بارد بعد محاولات عدة باءت بالفشل، ليودع والده قبل أن يغادر في رحلته المعتادة لصيد السمك. وبينما يراقبه يبتعد بصنارته ودلوه وحقيبته، ينتبه إلى شيء غريب…</p>
       <p>لقد نسي والده الطُّعم.</p>
       <p>يصرخ خلفه لينبّهه، دون أن يدري أن تلك اللحظة الصغيرة ستكون بداية لاكتشافات ستغيّر نظرته إلى والده، وإلى «المسكن»، وإلى الحياة التي تنتظره خارجه.</p>
@@ -83,12 +84,12 @@
     <div id="preview-note" class="preview-note" hidden>معاينة تجريبية؛ لا يتم شحن الطلبات أو تحصيل أي مبالغ.</div>
     <div class="edition-grid">
       <article class="edition classic" aria-labelledby="classic-title">
-        <div class="edition-visual"><span class="book product-book"><span class="cover-frame clean-cover"><img src="/assets/edition-paper.svg" width="1349" height="2100" alt="غلاف الرواية بدون الطابع الذهبي" loading="lazy"></span></span></div>
+        <div class="edition-visual"><span class="book product-book"><span class="cover-frame clean-cover"><img src="/assets/edition-paper.svg" width="1349" height="2100" alt="غلاف الرواية من دون الطابع الذهبي" loading="lazy"></span></span></div>
         <div class="edition-copy">
 
           <h3 id="classic-title">النسخة العادية</h3>
           <p class="price-row"><strong data-price="classic">120 درهم</strong></p>
-          <p class="included">التوصيل متضمن في السعر</p>
+          <p class="included">التوصيل مشمول في السعر</p>
         </div>
         <ul class="edition-benefits"><li>النسخة الورقية من الرواية</li><li>التوصيل إلى عنوانك</li></ul>
         <div class="edition-purchase">
@@ -107,7 +108,7 @@
         </div>
         <ul class="edition-benefits"><li>النسخة الورقية من الرواية</li><li>توقيع الكاتب بخط يده</li><li>رسالة شخصية من الكاتب إليك</li><li>فاصلان للكتب بتصميم خاص</li><li>تغليف مميز يليق بالاقتناء</li><li>دعم مباشر للكاتب وأعماله القادمة</li></ul>
         <div class="edition-purchase">
-          <div class="payment-label"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 9l9-5 9 5H3zM5 10v7m7-7v7m7-7v7M3 20h18"/></svg> تحويل بنكي يُتحقّق منه قبل الشحن</div>
+          <div class="payment-label"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 9l9-5 9 5H3zM5 10v7m7-7v7m7-7v7M3 20h18"/></svg> تحويل بنكي قبل الشحن</div>
           <p class="stock-label" data-stock="collector" hidden></p>
           <button class="button gold full" data-order="collector" disabled>اطلب الآن</button>
         </div>
@@ -143,7 +144,6 @@
   </div>
   <div class="folio-end">
     <p>جميع الحقوق محفوظة © <span id="year">2026</span></p>
-    <a href="/admin/">فضاء الإدارة</a>
     <a href="#top" aria-label="العودة إلى أعلى الصفحة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V3m-7 7 7-7 7 7"/></svg></a>
   </div>
 </footer>
@@ -224,7 +224,7 @@
   </div>
   <div id="order-success" hidden aria-live="polite"></div>
 </dialog>
-<dialog id="track-dialog" aria-labelledby="track-title"><div class="dialog-head"><h2 id="track-title">تتبع طلبك</h2><button class="icon-button" data-close aria-label="إغلاق">×</button></div><form id="track-form"><label>رقم الطلب<input name="id" required dir="ltr"></label><label>رمز التتبع الخاص<input name="token" required dir="ltr"></label><button class="button primary full">عرض حالة الطلب</button></form><p class="error" id="track-error" role="alert"></p><div id="track-result" aria-live="polite"></div></dialog>
+<dialog id="track-dialog" aria-labelledby="track-title"><div class="dialog-head"><h2 id="track-title">تتبع طلبك</h2><button class="icon-button" data-close aria-label="إغلاق">×</button></div><form id="track-form"><label>رقم الطلب<input name="id" required dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>رمز التتبع الخاص<input name="token" required dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="button primary full">عرض حالة الطلب</button></form><p class="error" id="track-error" role="alert"></p><div id="track-result" aria-live="polite"></div></dialog>
 
 <div id="toast" role="status" aria-live="polite"></div>
 </body></html>

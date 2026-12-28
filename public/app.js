@@ -8,8 +8,10 @@ const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.te
 const notify=t=>{const box=$('#toast');box.textContent=t;box.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.classList.remove('show'),2600)};
 const menuBtn=$('#menu'),navDialog=$('#navigation-dialog');
 let menuFrame=0;const siteHeader=menuBtn.closest('header');
-function updateMenuCompact(){menuFrame=0;siteHeader.classList.toggle('is-compact',scrollY>180)}
-window.addEventListener('scroll',()=>{if(!menuFrame)menuFrame=requestAnimationFrame(updateMenuCompact)},{passive:true});updateMenuCompact();
+const readingProgress=document.querySelector('.reading-progress');
+function updateMenuCompact(){menuFrame=0;siteHeader.classList.toggle('is-compact',scrollY>180);const max=document.documentElement.scrollHeight-innerHeight;readingProgress.style.setProperty('--reading',Math.max(0,Math.min(1,max>0?scrollY/max:0)))}
+function requestMenuUpdate(){if(!menuFrame)menuFrame=requestAnimationFrame(updateMenuCompact)}
+window.addEventListener('scroll',requestMenuUpdate,{passive:true});window.addEventListener('resize',requestMenuUpdate,{passive:true});updateMenuCompact();
 menuBtn.addEventListener('click',()=>{if(!navDialog.open){syncMenuSection();navDialog.showModal();menuBtn.setAttribute('aria-expanded','true')}});
 navDialog.addEventListener('close',()=>menuBtn.setAttribute('aria-expanded','false'));
 $$('#main-nav a,#main-nav button').forEach(link=>link.addEventListener('click',()=>{
@@ -23,7 +25,8 @@ function selectNavScene(link){
  navDialog.querySelector('.nav-chapter').textContent=link.querySelector('span:last-child').textContent;
 }
 function syncMenuSection(){
- const active=navAnchors.filter(link=>document.getElementById(link.hash.slice(1)).getBoundingClientRect().top<=innerHeight*.45).at(-1)||navAnchors[0];
+ const atEnd=scrollY+innerHeight>=document.documentElement.scrollHeight-8;
+ const active=atEnd?navAnchors.at(-1):navAnchors.filter(link=>document.getElementById(link.hash.slice(1)).getBoundingClientRect().top<=innerHeight*.45).at(-1)||navAnchors[0];
  for(const link of navAnchors){if(link===active)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current')}
  selectNavScene(active);
 }
@@ -64,7 +67,7 @@ function quantityValue(){const q=Number(orderForm.elements.quantity.value);retur
 function recalc(){
  const q=quantityValue(),p=priceFor(selected)||0,ship=cfg?.shipping??0;
  $('#subtotal').textContent=money(p*q);
- $('#shipping').textContent=ship?money(ship):'متضمن في السعر';
+ $('#shipping').textContent=ship?money(ship):'مشمول في السعر';
  const totalLabel=money(p*q+ship);
  $('#total').textContent=totalLabel;$('#order-total').textContent=(publicDemo?'المجموع التجريبي: ':'المجموع: ')+totalLabel;
  $('#summary-quantity').textContent=q===1?'نسخة واحدة':q===2?'نسختان':q+' نسخ';
@@ -182,7 +185,7 @@ $('#quantity-plus').addEventListener('click',()=>{quantityInput.value=String(Mat
 function showDemoSuccess(){
  $('#order-body').hidden=true;const container=$('#order-success');container.hidden=false;container.className='success-panel';
  container.replaceChildren(el('h3','اكتملت تجربة الطلب'),el('p','هذه معاينة ناجحة للنموذج فقط. لم يُسجل طلب ولم تُرسل أي بيانات أو مبالغ.','demo-success'));
- const ref=el('div',null,'success-ref');ref.append(el('strong',names[selected]),el('p','الكمية: '+quantityValue()),el('p','التوصيل متضمن في السعر'),el('p','المجموع التجريبي: '+money((priceFor(selected)||0)*quantityValue()+(cfg.shipping||0))));container.append(ref);
+ const ref=el('div',null,'success-ref');ref.append(el('strong',names[selected]),el('p','الكمية: '+quantityValue()),el('p','التوصيل مشمول في السعر'),el('p','المجموع التجريبي: '+money((priceFor(selected)||0)*quantityValue()+(cfg.shipping||0))));container.append(ref);
  const close=el('button','العودة إلى الرواية','button primary full');close.type='button';close.addEventListener('click',()=>orderDialog.close());container.append(close);
  container.querySelector('h3').tabIndex=-1;container.querySelector('h3').focus({preventScroll:true});orderDialog.scrollTop=0;
 }
