@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+const read=name=>readFile(new URL('../public/'+name,import.meta.url),'utf8');
+const base='https://imad-laabas.fikraweb00.workers.dev/';
+test('static asset CSP preserves JSON-LD and protects document framing',async()=>{
+ const [html,headers,admin]=await Promise.all([read('index.html'),read('_headers'),read('admin/index.html')]);
+ const jsonld=html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1];
+ const hash=createHash('sha256').update(jsonld).digest('base64');
+ assert(headers.includes(`'sha256-${hash}'`));
+ assert.match(headers,/script-src 'self' 'sha256-/);
+ assert.match(headers,/frame-ancestors 'none'/);
+ assert.match(headers,/X-Content-Type-Options: nosniff/);
+ assert.match(headers,/\/admin\/\*\n\s+X-Robots-Tag: noindex, nofollow, noarchive\n\s+Cache-Control: no-store/);
+ assert.match(admin,/<meta name="robots" content="noindex,nofollow">/);
+});
+test('canonical and sitemap identify only the public novel page',async()=>{
+ const [html,robots,sitemap]=await Promise.all([read('index.html'),read('robots.txt'),read('sitemap.xml')]);
+ assert(html.includes(`<link rel="canonical" href="${base}">`));
+ assert(robots.includes('Disallow: /admin/'));
+ assert(robots.includes('Disallow: /api/'));
+ assert(robots.includes(`Sitemap: ${base}sitemap.xml`));
+ assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]),[base]);
+});
