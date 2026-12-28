@@ -1,3 +1,4 @@
+import {applyContent} from './editorial.js';
 import {installCart} from './cart.js';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const money=v=>new Intl.NumberFormat('ar-MA',{style:'decimal',maximumFractionDigits:2}).format(v/100)+' د.م.';
@@ -37,7 +38,7 @@ for(const link of navAnchors){
 }
 $('#year').textContent=new Date().getFullYear();
 $$('dialog').forEach(d=>{d.querySelector('[data-close]').addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target!==d||(d.id==='order-dialog'&&orderSubmitting)||(d.id==='cart-dialog'&&d.dataset.busy==='true'))return;
- if(d===navDialog){
+ if(d===navDialog||d.id==="cart-dialog"){
   const r=d.getBoundingClientRect();
   if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)return;
  }
@@ -54,6 +55,7 @@ const sampleData={dedication:'',name:'اسم تجريبي',phone:'0600000000',ci
 function demoAvailable(){return Boolean(cfg&&!cfg.canOrder&&cfg.prices_provisional)}
 function editionReady(edition){return Boolean(cfg&&((cfg.canOrder&&cfg.cart_ready)||demoAvailable())&&priceFor(edition)>0&&stockFor(edition)!==0)}
 function renderConfig(){
+ applyContent(cfg.content||{},names);
  const preview=$('#preview-note'),isDemo=demoAvailable();preview.hidden=!(cfg.preview||isDemo);
  preview.textContent=cfg.preview?'معاينة محلية؛ الطلبات هنا تجريبية ومنفصلة عن البيع الحقيقي.':'الطلب متاح للتجربة فقط. لا تُحفظ بيانات ولا تُحصّل مبالغ.';
  $$('[data-price]').forEach(x=>{const p=priceFor(x.dataset.price);x.textContent=p?new Intl.NumberFormat('ar-MA',{maximumFractionDigits:2}).format(p/100)+' درهم':'يُحدّد لاحقًا'});
@@ -174,7 +176,7 @@ function openOrder(edition){
  $('#submit-order').textContent=publicDemo?'تأكيد الطلب التجريبي':'تأكيد الطلب';
  setOrderEdition(edition);setStep(0,false);orderDialog.showModal();orderDialog.scrollTop=0;$('#order-title').focus({preventScroll:true});
 }
-$$('[data-order]').forEach(b=>b.addEventListener('click',()=>{if(editionReady(b.dataset.order))cart.open(b.dataset.order)}));
+$$('[data-order]').forEach(b=>b.addEventListener('click',()=>{if(editionReady(b.dataset.order))cart.open(b.dataset.order,b)}));
 $$('[data-switch-edition]').forEach(b=>b.addEventListener('click',()=>setOrderEdition(b.dataset.switchEdition)));
 $('#checkout-next').addEventListener('click',nextStep);
 $('#checkout-back').addEventListener('click',()=>setStep(currentStep-1));
@@ -232,7 +234,7 @@ function renderTrack(o){
  }
 }
 $('#track-form').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;getTrack(f.elements.id.value,f.elements.token.value)});
-const cart=installCart({api,notify,money,openTrack,renderBank,makeTrackURL,makeCopyButton,getConfig:()=>cfg,reloadConfig:loadConfig});
+const cart=installCart({copyNames:names,api,notify,money,openTrack,renderBank,makeTrackURL,makeCopyButton,getConfig:()=>cfg,reloadConfig:loadConfig});
 if(location.hash.startsWith('#track=')){try{const [id,token]=location.hash.slice(7).split(':').map(decodeURIComponent);if(id&&token)openTrack(id,token)}catch{}}
 
 // Stage only the visible spread. Every card remains readable without JS.

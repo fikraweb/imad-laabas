@@ -588,7 +588,7 @@ h2{font:700 clamp(36px,4vw,64px)/1.5 Ruqaa,Naskh}
 .synopsis-print{display:none}
 .synopsis-text{text-align:center;color:#336985;font:700 clamp(15px,2.1vw,19px)/2.05 Sans;max-width:740px;margin:1.2rem auto .5rem}
 .synopsis-text p+p{margin-top:1.1em}
-@media(min-width:851px){.synopsis-print{display:block;width:min(100%,740px);margin:1.2rem auto .5rem}.synopsis-print img{width:100%;height:auto}.synopsis-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}}
+@media(min-width:851px){#story:not(.edited) .synopsis-print{display:block;width:min(100%,740px);margin:1.2rem auto .5rem}.synopsis-print img{width:100%;height:auto}#story:not(.edited) .synopsis-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}}
 .navigation-dialog{inset:clamp(12px,2.5vw,32px) clamp(12px,3vw,44px) auto auto;width:min(760px,calc(100vw - 48px));height:auto;max-height:calc(100dvh - 2 * clamp(12px,2.5vw,32px));border:1px solid #d7ba7b7a;border-radius:20px;box-shadow:0 25px 80px #041b20a6;overflow:hidden auto}
 .navigation-dialog[open]{grid-template-columns:40% 60%}
 .nav-scene{min-height:0}
@@ -616,3 +616,5 @@ h2{font:700 clamp(36px,4vw,64px)/1.5 Ruqaa,Naskh}
  .navigation-dialog::backdrop{backdrop-filter:blur(5px);background:#092f307d;transition:opacity .4s,display .48s allow-discrete,overlay .48s allow-discrete}
  .navigation-dialog[open] #main-nav>*{animation:nav-enter .42s var(--ease) calc(90ms + var(--nav-index)*35ms) backwards}
 }
+
+.edition-copy h3,.edition-benefits li,.author-copy,.synopsis-text,.hero-statement{overflow-wrap:anywhere}

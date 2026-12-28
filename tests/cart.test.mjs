@@ -115,3 +115,53 @@ test('empty order and stale V10.11 quote create no delivery or order',async()=>{
  assert.equal(db.prepare('SELECT count(*) AS n FROM cart_orders').get().n,0);
  assert.equal(db.prepare('SELECT count(*) AS n FROM orders').get().n,0);
 });
+
+const dashboardMigration=readFileSync(new URL('../migrations/004-site-dashboard.sql',import.meta.url),'utf8');
+test('editor requires authentication and matching origin, validates and resets content without exposing settings',async()=>{
+ const {req}=setup(),path='/api/admin/content';
+ const content={author:'اسم تجريبي',classic:'نسخة ورقية',bio:'فقرة أولى\nفقرة ثانية',email:'test@example.org',instagram:'https://www.instagram.com/demo/'};
+ const data={revision:0,content};
+ assert.equal((await req(path,'POST',data)).status,401);
+ const cookie=await login(req);
+ assert.equal((await req(path,'POST',data,cookie,'https://other.test')).status,403);
+ for(const fields of [{author:'<b>نص</b>'},{instagram:'https://instagram.com.example.org/a'},{email:'a@b.co?bcc=x'},{bank:'test'},{bio:'a'.repeat(951)}]){
+  assert.equal((await req(path,'POST',{...data,content:fields},cookie)).status,400);
+ }
+ assert.equal((await req(path,'POST',data,cookie)).status,200);
+ assert.equal((await req(path,'POST',data,cookie)).status,409);
+ const catalog=(await req('/api/catalog')).data;
+ assert.deepEqual(catalog.content,content);
+ for(const key of ['bank','holder','rib','site','settings','orders'])assert.equal(key in catalog,false);
+ assert.equal((await req(path,'POST',{revision:1,content:{}},cookie)).status,200);
+ assert.deepEqual((await req('/api/catalog')).data.content,{});
+});
+test('unmigrated catalog, additive editor and single fee remain compatible',async()=>{
+ const {db,req}=setup(false),cookie=await login(req);
+ db.exec('DROP TABLE copy_preparation; DROP TABLE site_profile; DROP TABLE cart_order_items; DROP TABLE cart_orders; UPDATE settings SET shipping=0');
+ const old=(await req('/api/catalog')).data;
+ assert.equal(old.shipping,3500);assert.equal(old.cart_ready,false);assert.equal(old.canOrder,false);
+ assert.equal((await req('/api/admin/settings','GET',undefined,cookie)).data.editor_ready,false);
+ assert.equal((await req('/api/admin/content','GET',undefined,cookie)).status,503);
+ db.exec(migration+dashboardMigration+dashboardMigration);
+ const settings={classic_price:8500,collector_price:18500,shipping:2700,orders_enabled:false};
+ assert.equal((await req('/api/admin/settings','POST',settings,cookie)).status,200);
+ const current=(await req('/api/catalog')).data;
+ assert.equal(current.shipping,2700);assert.equal(current.canOrder,false);
+ assert.equal((await req('/api/cart-orders','POST',mixed())).status,503);
+});
+test('per-copy preparation is private, reversible and independent of the historic gift',async()=>{
+ const {db,req}=setup(),cookie=await login(req),path='/api/admin/preparation';
+ const group=(await req('/api/cart-orders','POST',mixed())).data;
+ const id=group.orders.find(o=>o.edition==='classic').id;
+ const snapshot=()=>db.prepare('SELECT gifts FROM cart_order_items WHERE order_id=?').get(id).gifts;
+ const before=snapshot(),data={id,position:1,ready:true};
+ assert.equal((await req(path,'POST',data)).status,401);
+ assert.equal((await req(path,'POST',{...data,position:2},cookie)).status,409);
+ for(const ready of [true,false]){
+  assert.equal((await req(path,'POST',{...data,ready},cookie)).status,200);
+  const order=(await req('/api/admin/orders','GET',undefined,cookie)).data.orders.find(o=>o.id===id);
+  assert.deepEqual(order.prepared,[false,ready]);
+  assert.equal(snapshot(),before);
+ }
+ assert.equal('prepared' in (await req('/api/orders/track','POST',{id,token:group.token})).data,false);
+});

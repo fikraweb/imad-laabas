@@ -2,7 +2,6 @@
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const editions=['collector','classic'];
-const copyNames={collector:'نسخة الكاتب',classic:'النسخة العادية'};
 const artwork={collector:'/assets/edition-signed.svg',classic:'/assets/edition-paper.svg'};
 const statusNames={new:'تم تسجيل الطلب',awaiting_transfer:'في انتظار التحويل البنكي',transfer_submitted:'في انتظار التحقق من التحويل',confirmed:'تم التأكيد',shipped:'تم الشحن',delivered:'تم التسليم',cancelled:'تم الإلغاء'};
 const contactFields=['name','phone','city','address','note'];
@@ -11,7 +10,7 @@ const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==null&
 const button=(text,fn,cls='cart-secondary')=>{const b=el('button',text,cls);b.type='button';b.addEventListener('click',fn);return b};
 const newKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>x.toString(16).padStart(2,'0')).join('');
 const normalizedPhone=v=>v.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)-(c.charCodeAt(0)>=0x6f0?0x6f0:0x660))).replace(/[\s()-]/g,'');
-export function installCart({api,notify,money,openTrack,renderBank,makeTrackURL,makeCopyButton,getConfig,reloadConfig}){
+export function installCart({copyNames,api,notify,money,openTrack,renderBank,makeTrackURL,makeCopyButton,getConfig,reloadConfig}){
  const cartDialog=$('#cart-dialog'),form=$('#cart-form');
  let quantities={collector:0,classic:0},copies={collector:[],classic:[]},step=0,busy=false,key=null,publicDemo=false,selectedEdition='collector';
  const config=()=>getConfig();
@@ -75,16 +74,38 @@ export function installCart({api,notify,money,openTrack,renderBank,makeTrackURL,
    copies[k].length=Math.min(copies[k].length,quantities[k]);
    for(let n=0;n<quantities[k];n++){
     if(!copies[k][n])copies[k][n]={recipient:'self',dedication:''};
-    const cpy=copies[k][n],box=el('div',null,'cart-gift-copy'),check=el('input');check.type='checkbox';check.checked=cpy.recipient==='gift';check.id='copy-gift-'+k+'-'+n;
-    const label=el('label',null,'cart-gift-check');label.htmlFor=check.id;label.append(check,el('span','النسخة '+(n+1)+' · هدية لشخص آخر'));
-    const details=el('div',null,'cart-dedication'),nameLabel=el('label','اسم المُهدى إليه (اختياري)'),input=el('input');input.maxLength=80;input.value=cpy.dedication;input.autocomplete='off';input.id='copy-name-'+k+'-'+n;nameLabel.htmlFor=input.id;nameLabel.append(input);
-    input.readOnly=publicDemo;details.hidden=!check.checked;input.disabled=!check.checked;
-    check.setAttribute('aria-controls',input.id);
-    check.addEventListener('change',()=>{cpy.recipient=check.checked?'gift':'self';if(!check.checked){cpy.dedication='';input.value=''}details.hidden=!check.checked;input.disabled=!check.checked;setError()});
+    const cpy=copies[k][n],box=el('div',null,'cart-gift-copy');
+    const number='النسخة '+(n+1),key=k+'-'+n;
+    const choices=el('div',null,'copy-choice');
+    choices.setAttribute('role','radiogroup');
+    choices.setAttribute('aria-label',copyNames[k]+'، '+number);
+    const details=el('div',null,'cart-dedication');
+    details.id='dedication-'+key;
+    const nameLabel=el('label',k==='collector'?'الاسم في الإهداء (اختياري)':'اسم متلقّي الهدية (اختياري)');
+    const input=el('input');
+    input.maxLength=80;input.value=cpy.dedication;input.autocomplete='off';
+    input.id='copy-name-'+key;nameLabel.htmlFor=input.id;nameLabel.append(input);
+    input.readOnly=publicDemo;
+    details.hidden=input.disabled=cpy.recipient!=='gift';
+    for(const [value,title] of [['self','لي'],['gift','هدية']]){
+     const radio=el('input'),label=el('label');
+     radio.type='radio';radio.name='recipient-'+key;radio.value=value;
+     radio.checked=cpy.recipient===value;radio.id='copy-'+value+'-'+key;
+     radio.setAttribute('aria-controls',details.id);
+     label.htmlFor=radio.id;label.append(radio,el('span',title));choices.append(label);
+     radio.addEventListener('change',()=>{
+      if(!radio.checked)return;
+      cpy.recipient=value;
+      details.hidden=input.disabled=value!=='gift';
+      if(details.hidden){cpy.dedication='';input.value='';input.setCustomValidity('')}
+      setError();
+     });
+    }
+    box.append(el('span',number),choices);
     input.addEventListener('input',()=>{cpy.dedication=input.value;input.setCustomValidity('')});
     details.append(nameLabel);
     if(publicDemo)details.append(button('استخدام اسم تجريبي',()=>{input.value=input.value?'':'اسم تجريبي';cpy.dedication=input.value},'cart-secondary cart-demo-name'));
-    box.append(label,details);group.append(box);
+    box.append(details);group.append(box);
    }
    c.append(group);
   }
@@ -120,8 +141,35 @@ export function installCart({api,notify,money,openTrack,renderBank,makeTrackURL,
   if(step===0)setStep(1);
   else if(step===1&&validateDelivery())setStep(2);
  }
- function open(edition){
-  if(busy||cartDialog.open||!editions.includes(edition)||!isEnabled()||!price(edition)||limit(edition)<1)return;
+ // Only an opaque marker goes into browser history. Never persist form data.
+ let returnPoint=null;
+ function markDialog(){
+  history.pushState({novelCheckout:returnPoint.id},'');
+ }
+ function restorePage(point){
+  requestAnimationFrame(()=>{
+   if(returnPoint||location.href!==point.url||document.querySelector('dialog[open]'))return;
+   window.scrollTo({left:point.x,top:point.y,behavior:'instant'});
+   point.button?.focus({preventScroll:true});
+  });
+ }
+ window.addEventListener('popstate',()=>{
+  const point=returnPoint;
+  if(!point||history.state?.novelCheckout===point.id)return;
+  // While a request is in flight keep its result and private tracking link available.
+  if(busy&&cartDialog.open){markDialog();return}
+  returnPoint=null;
+  if(cartDialog.open)cartDialog.close();
+  restorePage(point);
+ });
+ cartDialog.addEventListener('close',()=>{
+  const point=returnPoint;
+  if(!point)return;
+  if(history.state?.novelCheckout===point.id)history.back();
+  else{returnPoint=null;restorePage(point)}
+ });
+ function open(edition,button){
+  if(returnPoint||busy||cartDialog.open||!editions.includes(edition)||!isEnabled()||!price(edition)||limit(edition)<1)return;
   selectedEdition=edition;quantities={collector:0,classic:0};quantities[edition]=1;
   publicDemo=demo();form.reset();key=null;copies={classic:[],collector:[]};
   for(const k of contactFields){const f=form.elements[k];f.readOnly=publicDemo;f.value=publicDemo?demoData[k]:'';f.setCustomValidity('')}
@@ -131,6 +179,8 @@ export function installCart({api,notify,money,openTrack,renderBank,makeTrackURL,
   $('#cart-demo').textContent=publicDemo?'تجربة فقط، دون حفظ أو شحن.':'معاينة محلية · طلب تجريبي منفصل عن البيع الحقيقي.';
   $('#cart-submit').textContent=publicDemo?'تأكيد الطلب التجريبي':'تأكيد الطلب';
   $('#cart-body').hidden=false;$('#cart-success').hidden=true;$('#cart-success').replaceChildren();renderLines();setStep(0,false);
+  returnPoint={id:Date.now()+':'+performance.now(),url:location.href,x:scrollX,y:scrollY,button};
+  try{markDialog()}catch{returnPoint=null}
   cartDialog.showModal();$('#cart-title').focus({preventScroll:true});
  }
  cartDialog.addEventListener('close',()=>{if(!busy){quantities={collector:0,classic:0};form.reset();copies={classic:[],collector:[]};key=null;$('#cart-gifts').replaceChildren();$('#cart-review').replaceChildren();$('#cart-success').replaceChildren()}});

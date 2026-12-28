@@ -37,3 +37,13 @@
 .admin-v4 .order-top .order-date{color:#4c665a}
 
 .cart-admin-group{color:#276258;font-weight:700;overflow-wrap:anywhere}.cart-admin-copies{grid-column:1/-1;border-top:1px solid #b8cbbf;padding-top:.65rem}.cart-admin-copies p{margin:.3rem 0;font-size:.88rem}
+#editor-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#editor-fields label{display:grid;gap:6px;min-width:0;font-weight:700}
+#editor-fields .wide{grid-column:1/-1}
+#editor-fields :is(input,textarea){width:100%;min-width:0;min-height:44px;padding:9px;border:1px solid #98b3a6;border-radius:7px;background:#fffef9;color:#123d39;font:400 16px/1.7 Sans}
+#editor-defaults,.prepare-line label{display:flex;align-items:center;gap:8px;min-height:44px;color:#16493e;cursor:pointer}
+.prepare-line{padding:8px 0;border-top:1px solid #bccfc4;overflow-wrap:anywhere}
+.prepare-line input{width:20px;height:20px;min-height:0;accent-color:#174c43}
+#editor-status,#migration-msg{color:#794d16;overflow-wrap:anywhere}
+#editor-form[hidden],#editor-panel[hidden]{display:none!important}
+@media(max-width:740px){#editor-fields{grid-template-columns:1fr}.admin-tabs [data-tab=editor]{grid-column:1/-1}}
