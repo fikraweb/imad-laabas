@@ -7,12 +7,27 @@ async function api(path,opts={}){let response=await fetch(path,{...opts,headers:
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const notify=t=>{const box=$('#toast');box.textContent=t;box.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.classList.remove('show'),2600)};
 const menuBtn=$('#menu'),navDialog=$('#navigation-dialog');
-menuBtn.addEventListener('click',()=>{if(!navDialog.open){navDialog.showModal();menuBtn.setAttribute('aria-expanded','true')}});
+menuBtn.addEventListener('click',()=>{if(!navDialog.open){syncMenuSection();navDialog.showModal();menuBtn.setAttribute('aria-expanded','true')}});
 navDialog.addEventListener('close',()=>menuBtn.setAttribute('aria-expanded','false'));
 $$('#main-nav a,#main-nav button').forEach(link=>link.addEventListener('click',()=>{
  if(navDialog.open)navDialog.close();
  if(link.matches('a[href^="#"]')){const target=$(link.getAttribute('href'));requestAnimationFrame(()=>target?.focus({preventScroll:true}))}
 }));
+const navAnchors=$$('#main-nav a[href^="#"]');
+function selectNavScene(link){
+ if(!link)return;
+ navDialog.dataset.section=link.hash.slice(1);
+ navDialog.querySelector('.nav-chapter').textContent=link.querySelector('span:last-child').textContent;
+}
+function syncMenuSection(){
+ const active=navAnchors.filter(link=>document.getElementById(link.hash.slice(1)).getBoundingClientRect().top<=innerHeight*.45).at(-1)||navAnchors[0];
+ for(const link of navAnchors){if(link===active)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current')}
+ selectNavScene(active);
+}
+for(const link of navAnchors){
+ link.addEventListener('pointerenter',()=>selectNavScene(link));
+ link.addEventListener('focus',()=>selectNavScene(link));
+}
 $('#year').textContent=new Date().getFullYear();
 $$('dialog').forEach(d=>{d.querySelector('[data-close]').addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target!==d||(d.id==='order-dialog'&&orderSubmitting))return;
  if(d===navDialog){
@@ -34,7 +49,6 @@ function editionReady(edition){return Boolean(cfg&&(cfg.canOrder||demoAvailable(
 function renderConfig(){
  const preview=$('#preview-note'),isDemo=demoAvailable();preview.hidden=!(cfg.preview||isDemo);
  preview.textContent=cfg.preview?'معاينة محلية؛ الطلبات هنا تجريبية ومنفصلة عن البيع الحقيقي.':'الطلب متاح للتجربة فقط. لا تُحفظ بيانات ولا تُحصّل مبالغ.';
- const provisional=$('#price-provisional');if(provisional)provisional.hidden=!cfg.prices_provisional;
  $$('[data-price]').forEach(x=>{const p=priceFor(x.dataset.price);x.textContent=p?new Intl.NumberFormat('ar-MA',{maximumFractionDigits:2}).format(p/100)+' درهم':'يُحدّد لاحقًا'});
  $$('[data-order]').forEach(b=>{const edition=b.dataset.order,stock=stockFor(edition),ready=editionReady(edition);b.disabled=!ready;b.textContent=stock===0?'نفدت النسخة':ready?'اطلب الآن':'سيتاح الطلب قريبًا';
  b.setAttribute('aria-label',ready?(isDemo?'اطلب الآن، تجربة طلب ':'اطلب الآن: ')+names[edition]:b.textContent+' - '+names[edition]);
@@ -55,7 +69,7 @@ function recalc(){
 }
 function setOrderEdition(edition){
  if(!editionReady(edition)||orderSubmitting)return;selected=edition;orderForm.elements.edition.value=edition;orderForm.elements.quantity.max=String(maxQuantity());orderForm.elements.quantity.value=String(quantityValue());
- $('#order-cover').src=edition==='collector'?'/assets/book-gold-dots.svg':'/assets/book-classic.webp';
+ $('#order-cover').src=edition==='collector'?'/assets/edition-signed.svg':'/assets/edition-paper.svg';
  $('#selected-edition').textContent=names[edition];
  $('#selected-payment').textContent=edition==='classic'?'الدفع عند الاستلام':'التحويل البنكي قبل الشحن';
  $('#payment-note').textContent=publicDemo?(edition==='classic'?'في البيع الحقيقي، تدفع المبلغ عند الاستلام. هذه تجربة فقط.':'في البيع الحقيقي، تظهر معلومات التحويل بعد التأكيد. لا تحول أي مبلغ أثناء التجربة.'):(edition==='classic'?'الدفع عند الاستلام: ادفع المجموع عند استلام طلبك.':'بعد التأكيد، تظهر معلومات التحويل وإرفاق الإثبات. لن يتم الشحن قبل التحقق من التحويل.');

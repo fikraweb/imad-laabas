@@ -12,26 +12,35 @@
 <title>the author imad laabas | لا تحتاج طعما للاصطياد في هذه البحيرة</title><meta property="og:site_name" content="the author imad laabas">
 <link rel="icon" href="/assets/mark.svg?v=61" type="image/svg+xml">
 <link rel="preload" href="/assets/cover-art.webp" as="image">
-<link rel="preload" href="/assets/cover-title.svg" as="image" media="(min-width:851px)">
+<link rel="preload" href="/assets/book-gold-dots.svg" as="image">
+<link rel="preload" href="/assets/cover-title.svg" as="image" crossorigin media="(min-width:851px)">
 <link rel="preload" href="/assets/ArefRuqaa-Bold.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="/lake.css"><link rel="stylesheet" href="/checkout.css">
-<script type="module" src="/app.js"></script><script type="module" src="/storyworld.js"></script><script type="module" src="/edition-gallery.js"></script>
+<script type="module" src="/app.js"></script><script type="module" src="/storyworld.js"></script>
 </head>
 <body class="lake">
 <a class="skip" href="#main">انتقل إلى المحتوى</a>
 <header class="site-header">
   <button id="menu" type="button" class="menu-toggle" aria-expanded="false" aria-controls="navigation-dialog" aria-haspopup="dialog"><span aria-hidden="true" class="menu-bars"></span>القائمة</button>
 </header>
-<dialog id="navigation-dialog" class="navigation-dialog" aria-label="القائمة الرئيسية">
-  <div class="navigation-header"><button class="menu-toggle menu-close" autofocus data-close type="button"><span aria-hidden="true" class="menu-bars"></span>إغلاق</button></div>
-  <nav id="main-nav" aria-label="التنقل الرئيسي">
-    <a href="#top">الرئيسية</a>
-    <a href="#story">ملخص الرواية</a>
-    <a href="#editions">اختر نسختك</a>
-    <a href="#author">عن الكاتب</a>
-    <a href="#faq">الأسئلة الشائعة</a>
-    <button class="nav-link nav-tracking" data-track>تتبع الطلب</button>
-  </nav>
+<dialog id="navigation-dialog" class="navigation-dialog" aria-label="القائمة الرئيسية" data-section="top">
+  <div class="nav-scene" aria-hidden="true">
+    <div class="nav-scene-image nav-image-top"></div><div class="nav-scene-image nav-image-story"></div><div class="nav-scene-image nav-image-editions"></div><div class="nav-scene-image nav-image-author"></div><div class="nav-scene-image nav-image-contact"></div>
+    <div class="nav-scene-cover"><img src="/assets/book-gold-dots.svg" alt="" width="900" height="1401" loading="lazy"></div>
+    <div class="nav-scene-caption"><span>لا تحتاج طعما للاصطياد في هذه البحيرة</span><span class="nav-chapter"></span></div>
+  </div>
+  <div class="nav-panel">
+    <div class="navigation-header"><span class="nav-kicker">الكاتب عماد العباس</span><button class="menu-toggle menu-close" autofocus data-close type="button"><span aria-hidden="true" class="menu-bars"></span>إغلاق</button></div>
+    <nav id="main-nav" aria-label="التنقل الرئيسي">
+      <a href="#top" style="--nav-index:0"><span aria-hidden="true" class="nav-index">01</span><span>الرئيسية</span></a>
+      <a href="#story" style="--nav-index:1"><span aria-hidden="true" class="nav-index">02</span><span>ملخص الرواية</span></a>
+      <a href="#editions" style="--nav-index:2"><span aria-hidden="true" class="nav-index">03</span><span>اختر نسختك</span></a>
+      <a href="#author" style="--nav-index:3"><span aria-hidden="true" class="nav-index">04</span><span>عن الكاتب</span></a>
+      <a href="#contact" style="--nav-index:4"><span aria-hidden="true" class="nav-index">05</span><span>تواصل مع الكاتب</span></a>
+      <button class="nav-link nav-tracking" data-track type="button" style="--nav-index:5">تتبع الطلب</button>
+    </nav>
+    <button class="motion-control" id="motion-toggle" type="button" aria-pressed="false"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 4v12m6-12v12"/></svg><span>إيقاف حركة الكتاب</span></button>
+  </div>
 </dialog>
 <main id="main">
   <section id="top" class="hero" tabindex="-1">
@@ -40,7 +49,7 @@
     <div class="hero-inner">
       <div class="hero-book">
         <figure class="book book-main" id="book-scene" role="button" tabindex="0" aria-pressed="false" aria-label="قلب غلاف الرواية" aria-describedby="book-hint">
-          <div class="book-float"><div class="book-object" id="book-object"><div class="book-face book-front"><div class="cover-frame clean-cover"><img src="/assets/book-gold-dots.svg" width="900" height="1401" alt="الغلاف الأمامي الأصلي للنسخة ذات الطابع الذهبي" fetchpriority="high" draggable="false"></div></div><div class="book-face book-back" aria-hidden="true"><div class="cover-frame clean-cover"><img src="/assets/book-back.webp" width="1349" height="2100" alt="الغلاف الخلفي الأصلي" draggable="false"></div></div><span class="book-pages" aria-hidden="true"></span><span class="book-binding" aria-hidden="true"></span><span class="book-top" aria-hidden="true"></span><span class="book-bottom" aria-hidden="true"></span></div>
+          <div class="book-float"><div class="book-object" id="book-object"><div class="book-face book-front"><div class="cover-frame clean-cover"><img src="/assets/book-gold-dots.svg" width="900" height="1401" alt="الغلاف الأمامي الأصلي للنسخة ذات الطابع الذهبي" fetchpriority="high" draggable="false"></div></div><div class="book-face book-back" aria-hidden="true"><div class="cover-frame clean-cover"><img src="/assets/book-back.webp" width="1349" height="2100" alt="الغلاف الخلفي الأصلي" draggable="false"></div></div><span class="book-pages" aria-hidden="true"></span><span class="book-binding" aria-hidden="true"></span><span class="book-top" aria-hidden="true"></span><span class="book-bottom" aria-hidden="true"></span></div></div>
         </figure>
         <p class="visually-hidden" id="book-hint">اسحب الغلاف أو اضغط عليه أو استخدم مفتاح الإدخال أو السهمين لتقليب الكتاب.</p><span class="visually-hidden" id="book-status" aria-live="polite">الغلاف الأمامي</span>
       </div>
@@ -74,10 +83,7 @@
     <div id="preview-note" class="preview-note" hidden>معاينة تجريبية؛ لا يتم شحن الطلبات أو تحصيل أي مبالغ.</div>
     <div class="edition-grid">
       <article class="edition classic" aria-labelledby="classic-title">
-        <button class="edition-visual edition-gallery-trigger" type="button" data-gallery="classic" aria-label="معاينة غلاف النسخة العادية">
-          <span class="book product-book"><span class="cover-frame clean-cover"><img src="/assets/book-classic.webp" width="1349" height="2100" alt="الغلاف الأصلي للنسخة العادية" loading="lazy"></span></span>
-          <span class="gallery-hint"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m14.5 14.5 5 5M10 7v6M7 10h6"/></svg> معاينة الغلاف</span>
-        </button>
+        <div class="edition-visual"><span class="book product-book"><span class="cover-frame clean-cover"><img src="/assets/edition-paper.svg" width="1349" height="2100" alt="غلاف الرواية بدون الطابع الذهبي" loading="lazy"></span></span></div>
         <div class="edition-copy">
 
           <h3 id="classic-title">النسخة العادية</h3>
@@ -92,10 +98,7 @@
         </div>
       </article>
       <article class="edition collector" aria-labelledby="collector-title">
-        <button class="edition-visual edition-gallery-trigger" type="button" data-gallery="collector" aria-label="معاينة غلاف نسخة الكاتب">
-          <span class="book product-book"><span class="cover-frame clean-cover"><img src="/assets/book-gold-dots.svg" width="900" height="1401" alt="الغلاف الحقيقي لنسخة الكاتب بالطابع الذهبي" loading="lazy"></span></span>
-          <span class="gallery-hint"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m14.5 14.5 5 5M10 7v6M7 10h6"/></svg> معاينة الغلاف</span>
-        </button>
+        <div class="edition-visual"><span class="book product-book"><span class="cover-frame clean-cover"><img src="/assets/edition-signed.svg" width="1349" height="2100" alt="غلاف الرواية مع الطابع الذهبي" loading="lazy"></span></span></div>
         <div class="edition-copy">
           <span class="author-pick">اختيار الكاتب</span>
           <h3 id="collector-title">نسخة الكاتب</h3>
@@ -110,23 +113,40 @@
         </div>
       </article>
     </div>
-    <p class="subnote" id="price-provisional" hidden>أثمنة مبدئية قابلة للتعديل قبل فتح الطلبات.</p>
+
 
   </section>
   <section id="author" class="author section" tabindex="-1" aria-labelledby="author-title">
     <div class="author-art author-landscape" aria-hidden="true"><img src="/assets/lake.webp" alt="" width="1028" height="1600" loading="lazy"></div>
     <div class="author-copy"><h2 id="author-title">عن الكاتب</h2><h3>عماد العباس</h3><p>باحث بسلك الدكتوراه في علم الجيولوجيا، يمضي حياته بين اكتشاف عوالم وخلق أخرى، مدفوعًا بالفضول ذاته الذي يدفع شخصيات رواياته إلى تجاوز حدود عوالمها.</p><p>ومن ذلك الفضول ولدت المجموعة الروائية الأولى «الغابة المنسية»، وكانت أولى حكاياتها «لا تحتاج طُعمًا للاصطياد في هذه البحيرة».</p></div>
   </section>
-  <section class="faq section" id="faq" tabindex="-1" aria-labelledby="faq-title"><div class="section-title"><h2 id="faq-title">أسئلة شائعة</h2></div>
-    <div class="faq-list"><details><summary>ما الفرق بين النسختين؟</summary><p>النسختان ورقيتان والتوصيل متضمن في السعر. تتميز نسخة الكاتب بتوقيعه بخط يده، ورسالة شخصية إليك، وفاصلين للكتب بتصميم خاص، وتغليف مميز. ويدعم اقتناؤها الكاتب وأعماله القادمة مباشرةً.</p></details><details><summary>كيف أدفع ثمن النسخة العادية؟</summary><p>تقدّم طلبك وتدفع المبلغ عند استلام الرواية.</p></details><details><summary>كيف يتم تأكيد نسخة الكاتب؟</summary><p>بعد تسجيل الطلب، تظهر معلومات التحويل البنكي. أرسل إثبات التحويل أو مرجعه عبر صفحة تتبع الطلب. يتحقق صاحب المتجر منه قبل تأكيد الشحن.</p></details><details><summary>كيف أتابع حالة طلبي؟</summary><p>بعد تسجيل الطلب ستحصل على رقم الطلب ورابط تتبع خاص. احتفظ بالرابط، ويمكنك فتحه من جهازك لمتابعة الحالة.</p></details></div>
-  </section>
-</main>
-<footer><div class="footer-inner"><a class="brand footer-brand" href="#top" aria-label="the author imad laabas، الرئيسية"><svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 74 64' fill='none' aria-hidden='true' class='author-mark' focusable='false'><path d='M7 44c11 2 17-2 21-16l-4 16c-2 8 1 11 6 9 9-4 17-19 24-32 8-15 10-16 12-12 2 6-7 17-20 29-7 6-8 13-3 14 7 1 13-1 21-9' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/><circle cx='31' cy='18' r='1.8' fill='currentColor'/><path d='M9 59c20-7 36-7 58-3' stroke='currentColor' stroke-width='1.3' stroke-linecap='round'/></svg><span class="author-signature" lang="en" dir="ltr"><span class="author-prefix">the author</span> <span class="author-name">imad laabas</span></span></a><p>الموقع الرسمي للكاتب عماد العباس</p><div><button class="nav-link" data-track>تتبع الطلب</button><a href="/admin/">فضاء الإدارة</a></div></div><p class="copyright">جميع الحقوق محفوظة © <span id="year">2026</span> <bdi lang="en" dir="ltr">the author imad laabas</bdi></p></footer>
-<dialog id="edition-gallery" class="edition-gallery cover-dialog" aria-labelledby="gallery-title">
-  <div class="dialog-head"><h2 id="gallery-title">معاينة النسختين</h2><button class="icon-button" data-close aria-label="إغلاق المعاينة">×</button></div>
-  <div class="cover-tabs" aria-label="صور الرواية"><button type="button" data-photo="classic" aria-pressed="true">العادية</button><button type="button" data-photo="collector" aria-pressed="false">نسخة الكاتب</button><button type="button" data-photo="both" aria-pressed="false">صورة النسختين</button></div>
-  <figure class="cover-gallery"><img id="gallery-image" src="/assets/book-classic.webp" width="1349" height="2100" alt="الغلاف الأمامي للنسخة العادية" decoding="async"><figcaption id="gallery-caption" aria-live="polite">الغلاف الأمامي</figcaption></figure>
-</dialog>
+  </main>
+<footer class="colophon" id="contact" tabindex="-1">
+  <div class="folio">
+    <div class="signature">
+      <h2>الكاتب عماد العباس</h2>
+      <div class="contact" role="group" aria-label="التواصل مع الكاتب">
+        <a href="mailto:imad.laa.02@gmail.com" aria-label="مراسلة الكاتب بالبريد الإلكتروني"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 7 9-7"/></svg></a>
+        <a href="https://www.instagram.com/imadlaabas?utm_source=ig_web_button_share_sheet&amp;bqrl=ZDNlZDc0MzIxNw==" target="_blank" rel="noopener noreferrer" aria-label="الكاتب على إنستغرام، يفتح في نافذة جديدة"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6"/><circle cx="12" cy="12" r="4.5"/><circle cx="17.6" cy="6.4" r="1" fill="currentColor" stroke="none"/></svg></a>
+      </div>
+    </div>
+    <nav aria-labelledby="read-links"><h3 id="read-links">الرواية</h3>
+      <a href="#story">ملخص الرواية</a>
+      <a href="#editions">النسختان</a>
+      <a href="#author">عن الكاتب</a>
+    </nav>
+    <nav aria-labelledby="help-links"><h3 id="help-links">المساعدة</h3>
+      <a href="#editions">طرق الدفع والتوصيل</a>
+      <a href="mailto:imad.laa.02@gmail.com">راسل الكاتب</a>
+      <button type="button" data-track>تتبع الطلب</button>
+    </nav>
+  </div>
+  <div class="folio-end">
+    <p>جميع الحقوق محفوظة © <span id="year">2026</span></p>
+    <a href="/admin/">فضاء الإدارة</a>
+    <a href="#top" aria-label="العودة إلى أعلى الصفحة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V3m-7 7 7-7 7 7"/></svg></a>
+  </div>
+</footer>
 <dialog id="order-dialog" aria-labelledby="order-title" class="checkout-dialog">
   <div class="dialog-head checkout-head">
     <div><h2 id="order-title" tabindex="-1">اطلب نسختك</h2><p id="checkout-mode" class="checkout-mode" hidden>طلب تجريبي فقط · لا يتم تسجيل البيانات أو شحن أي طلب.</p></div>
@@ -146,8 +166,8 @@
           <p class="checkout-intro">حدد النسخة وعدد الكتب التي ترغب في اقتنائها.</p>
           <fieldset class="edition-switch"><legend class="sr-only">نوع النسخة</legend>
             <div class="edition-options">
-              <button type="button" data-switch-edition="classic" aria-pressed="false"><img src="/assets/book-classic.webp" width="1349" height="2100" alt=""><span><b>النسخة العادية</b><small>الدفع عند الاستلام</small></span><span class="radio-mark" aria-hidden="true"></span></button>
-              <button type="button" data-switch-edition="collector" aria-pressed="false"><img src="/assets/book-gold-dots.svg" width="900" height="1401" alt=""><span><b>نسخة الكاتب</b><small>التحويل البنكي قبل الشحن</small></span><span class="radio-mark" aria-hidden="true"></span></button>
+              <button type="button" data-switch-edition="classic" aria-pressed="false"><img src="/assets/edition-paper.svg" width="1349" height="2100" alt=""><span><b>النسخة العادية</b><small>الدفع عند الاستلام</small></span><span class="radio-mark" aria-hidden="true"></span></button>
+              <button type="button" data-switch-edition="collector" aria-pressed="false"><img src="/assets/edition-signed.svg" width="1349" height="2100" alt=""><span><b>نسخة الكاتب</b><small>التحويل البنكي قبل الشحن</small></span><span class="radio-mark" aria-hidden="true"></span></button>
             </div>
           </fieldset>
           <div class="quantity-row"><label for="order-quantity">عدد النسخ</label><div class="quantity-control"><button type="button" id="quantity-minus" aria-label="إنقاص الكمية">−</button><input id="order-quantity" name="quantity" type="number" inputmode="numeric" min="1" max="10" value="1" required><button type="button" id="quantity-plus" aria-label="زيادة الكمية">+</button></div></div>
@@ -188,7 +208,7 @@
       </form>
       <aside class="checkout-aside" aria-label="ملخص الطلب">
         <div class="summary-heading"><h3>ملخص الطلب</h3><button type="button" class="checkout-text-button" data-edit-step="0" id="edit-edition" hidden>تعديل</button></div>
-        <div class="order-summary"><div class="mini-cover clean-cover"><img id="order-cover" src="/assets/book-classic.webp" width="1349" height="2100" alt=""></div><div><b id="selected-edition"></b><p id="selected-payment"></p><p id="summary-quantity">نسخة واحدة</p></div></div>
+        <div class="order-summary"><div class="mini-cover clean-cover"><img id="order-cover" src="/assets/edition-paper.svg" width="1349" height="2100" alt=""></div><div><b id="selected-edition"></b><p id="selected-payment"></p><p id="summary-quantity">نسخة واحدة</p></div></div>
         <div class="cost-breakdown"><span>ثمن الرواية <b id="subtotal">—</b></span><span>التوصيل <b id="shipping">—</b></span><span class="total-line">المجموع <b id="total">—</b></span></div>
         <p id="summary-mode" class="subnote" hidden>طلب تجريبي دون أي دفع أو شحن.</p>
         <p class="summary-payment" id="summary-payment"></p>
