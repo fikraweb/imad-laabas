@@ -3,7 +3,7 @@ INSERT OR IGNORE INTO settings (id) VALUES (1);
 CREATE TABLE IF NOT EXISTS orders (
  id TEXT PRIMARY KEY, token_hash TEXT NOT NULL, edition TEXT NOT NULL CHECK(edition IN ('classic','collector')), name TEXT NOT NULL, phone TEXT NOT NULL, city TEXT NOT NULL, address TEXT NOT NULL, note TEXT NOT NULL DEFAULT '',
  recipient TEXT CHECK(recipient IN ('self','gift')), dedication TEXT CHECK(length(dedication)<=80),
- quantity INTEGER NOT NULL CHECK(quantity BETWEEN 1 AND 10), price INTEGER NOT NULL, shipping INTEGER NOT NULL, total INTEGER NOT NULL, status TEXT NOT NULL CHECK(status IN ('new','awaiting_transfer','transfer_submitted','confirmed','shipped','delivered','cancelled')), reference TEXT NOT NULL DEFAULT '', bank TEXT NOT NULL DEFAULT '', holder TEXT NOT NULL DEFAULT '', rib TEXT NOT NULL DEFAULT '',
+ quantity INTEGER NOT NULL CHECK(quantity BETWEEN 1 AND 100), price INTEGER NOT NULL, shipping INTEGER NOT NULL, total INTEGER NOT NULL, status TEXT NOT NULL CHECK(status IN ('new','awaiting_transfer','transfer_submitted','confirmed','shipped','delivered','cancelled')), reference TEXT NOT NULL DEFAULT '', bank TEXT NOT NULL DEFAULT '', holder TEXT NOT NULL DEFAULT '', rib TEXT NOT NULL DEFAULT '',
  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, demo INTEGER NOT NULL DEFAULT 0 CHECK(demo IN (0,1))
 );
 CREATE INDEX IF NOT EXISTS orders_created_at ON orders(created_at DESC);
@@ -78,7 +78,7 @@ CREATE TABLE IF NOT EXISTS site_profile (
 INSERT OR IGNORE INTO site_profile(id) VALUES(1);
 CREATE TABLE IF NOT EXISTS copy_preparation (
  order_id TEXT NOT NULL REFERENCES orders(id),
- position INTEGER NOT NULL CHECK(position BETWEEN 0 AND 9),
+ position INTEGER NOT NULL CHECK(position BETWEEN 0 AND 99),
  ready INTEGER NOT NULL CHECK(ready IN (0,1)),
  PRIMARY KEY(order_id,position)
 );

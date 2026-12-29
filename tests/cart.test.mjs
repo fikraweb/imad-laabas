@@ -686,3 +686,64 @@ test('collector only cannot be confirmed with a missing or wrong verified amount
  assert.equal(notices()[0].state,'queued');
  let sent=0;await drain(env,async()=>{sent++;return 'accepted'});assert.equal(sent,1);
 });
+
+
+// Complete lifecycle with real reservation counts, including terminal immutability.
+for (const [classic,collector] of [[2,0],[0,3],[2,3]]) {
+ test(`checkout-to-delivery/cancellation lifecycle ${classic} classic ${collector} author`,async()=>{
+  for(const cancelAt of ['initial','confirmed',null]){
+   const {db,req}=setup(),cookie=await login(req);
+   db.exec('UPDATE inventory SET stock=10 WHERE demo=1');
+   const items=[['classic',classic],['collector',collector]].filter(([,q])=>q).map(([edition,quantity])=>({edition,quantity,copies:Array(quantity).fill(self)}));
+   const expected_total=classic*8500+collector*18500+3500;
+   const result=await req('/api/cart-orders','POST',{...person,checkout_key:'b'.repeat(48),expected_total,items});
+   assert.equal(result.status,201);const id=result.data.orders.find(o=>o.edition===(collector?'collector':'classic')).id;
+   const stock=async()=>{const {products}= (await req('/api/catalog')).data;return [products.classic.stock,products.collector.stock]};
+   const rows=async()=> (await req('/api/admin/orders','GET',undefined,cookie)).data.orders;
+   assert.deepEqual(await stock(),[10-classic,10-collector]);
+   assert.equal((await req('/api/admin/status','POST',{id,status:'cancelled'})).status,401);
+   assert.equal((await decision(req,cookie,id,'delivered')).status,400);
+   assert.equal((await decision(req,cookie,id,'shipped')).status,400);
+   if(cancelAt!=='initial'){
+    assert.equal((await decision(req,cookie,id,'confirmed')).status,200);
+    assert.ok((await rows()).every(o=>o.status==='confirmed'));
+    assert.deepEqual(await stock(),[10-classic,10-collector]);
+   }
+   if(cancelAt){
+    const r=await Promise.all([decision(req,cookie,id,'cancelled'),decision(req,cookie,id,'cancelled')]);
+    assert.equal(r.filter(x=>x.status===200).length,1);
+    assert.ok((await rows()).every(o=>o.status==='cancelled'));
+    assert.deepEqual(await stock(),[10,10]);
+    assert.equal(db.prepare('SELECT count(*) n FROM inventory_reservations WHERE released=0').get().n,0);
+    assert.equal((await decision(req,cookie,id,'confirmed')).status,400);
+    assert.equal((await decision(req,cookie,id,'cancelled')).status,400);
+   }else{
+    assert.equal((await decision(req,cookie,id,'shipped')).status,200);
+    assert.ok((await rows()).every(o=>o.status==='shipped'));
+    assert.equal((await decision(req,cookie,id,'cancelled')).status,400);
+    assert.equal((await decision(req,cookie,id,'delivered')).status,200);
+    assert.ok((await rows()).every(o=>o.status==='delivered'));
+    assert.equal((await decision(req,cookie,id,'cancelled')).status,400);
+    assert.equal((await decision(req,cookie,id,'shipped')).status,400);
+    assert.deepEqual(await stock(),[10-classic,10-collector]);
+    const {totals}=(await req('/api/admin/orders','GET',undefined,cookie)).data;
+    assert.equal(totals.delivered,1);assert.equal(totals.delivered_total,expected_total);
+   }
+  }
+ });
+}
+
+
+test('recent order window never splits a mixed cart across the 500-row boundary',async()=>{
+ const {db,req}=setup(),cookie=await login(req);const group=(await req('/api/cart-orders','POST',mixed())).data;
+ const owner=group.orders.find(o=>o.edition==='collector').id;
+ assert.equal((await decision(req,cookie,owner,'confirmed')).status,200);
+ db.exec("UPDATE orders SET created_at='2000-01-01T00:00:00.000Z'");
+ const insert=db.prepare("INSERT INTO orders(id,token_hash,edition,name,phone,city,address,quantity,price,shipping,total,status,created_at,updated_at,demo) VALUES(?,?,'classic','Test','0000000000','Test','Test',1,8500,3500,12000,'new','2020-01-01T00:00:00.000Z','2020-01-01T00:00:00.000Z',1)");
+ for(let n=0;n<499;n++)insert.run('SYNTH-'+n,'test');
+ const list=(await req('/api/admin/orders','GET',undefined,cookie)).data;
+ assert.equal(list.orders.length,501);
+ const cart=list.orders.filter(o=>o.cart_id===group.id);
+ assert.equal(cart.length,2);assert.ok(cart.every(o=>o.full_transfer===76000));
+ assert.equal(cart.find(o=>o.id===owner).reviews[0].decision,'accepted');
+});

@@ -224,3 +224,166 @@ input::placeholder{color:#7b8b82}
   .login-form-pane{padding:23px 20px}
   .login-form-pane h1{font-size:32px}
 }
+
+/* V10.35 — a small literary workspace: deep lake green, paper and brass. */
+.admin-v4 {
+  --desk-forest:#123c34;
+  --desk-deep:#0e302b;
+  --desk-ivory:#faf8ef;
+  --desk-gold:#d7bc7f;
+  --desk-motion:cubic-bezier(.22,.8,.25,1);
+}
+.dashboard-layout {
+  display:grid;
+  grid-template-columns:minmax(212px,246px) minmax(0,1fr);
+  align-items:start;
+  gap:clamp(20px,3vw,40px);
+  margin-block-start:28px;
+}
+.admin-content {min-width:0}
+.admin-content .admin-heading {margin-block-start:3px}
+.admin-sidebar.bar {
+  position:sticky;
+  top:20px;
+  isolation:isolate;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:flex-start;
+  gap:0;
+  min-width:0;
+  min-height:min(570px,calc(100dvh - 40px));
+  margin:0;
+  padding:19px 15px 16px;
+  overflow:hidden;
+  background:linear-gradient(150deg,#1a4b3d 0%,var(--desk-forest) 44%,var(--desk-deep) 100%);
+  color:var(--desk-ivory);
+  border:1px solid #356354;
+  border-radius:17px;
+  box-shadow:0 12px 34px #123c3422;
+}
+.admin-sidebar::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:auto 0 0;
+  height:47%;
+  background:linear-gradient(180deg,var(--desk-deep) 0%,#102f2da6 48%,#102f2d1c 100%),url('/assets/lake.webp') 50% 83%/cover;
+  opacity:.32;
+  pointer-events:none;
+}
+.sidebar-identity {display:flex;gap:12px;align-items:center;padding:4px 2px 20px;border-bottom:1px solid #d8d5af2c;min-width:0}
+.sidebar-cover {display:block;width:43px;flex:none;border:1px solid #f5dead87;border-radius:3px;overflow:hidden;box-shadow:-4px 7px 18px #071f1cb0;transform:rotate(-3deg)}
+.sidebar-cover img {width:100%;height:auto;display:block}
+.sidebar-identity>div {min-width:0}
+.sidebar-kicker {font-size:11px;letter-spacing:.015em;color:#e2c78a;font-weight:700}
+.sidebar-name {font-family:Desk,serif;font-size:24px;line-height:1.43;font-weight:700;color:var(--desk-ivory)}
+.sidebar-descriptor {font-size:11px;color:#d0ddd1;margin-top:1px}
+.sidebar-caption {font-size:12px;font-weight:700;color:#c4d2c8;padding:22px 8px 9px}
+.admin-sidebar .admin-tabs {display:grid;gap:6px;min-width:0}
+.admin-sidebar .admin-tabs button,.sidebar-site,.admin-sidebar #logout {
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:11px;
+  width:100%;
+  min-width:0;
+  min-height:48px;
+  margin:0;
+  padding:10px 11px;
+  color:#e8f0e7;
+  background:transparent;
+  border:1px solid transparent;
+  border-radius:9px;
+  text-align:start;
+  text-decoration:none;
+  font-size:15px;
+  line-height:1.4;
+  font-weight:700;
+  transition:background-color .22s var(--desk-motion),color .22s,border-color .22s,box-shadow .22s;
+}
+.admin-sidebar .admin-tabs button svg,.sidebar-site svg,.admin-sidebar #logout svg {width:20px;height:20px;flex:none;color:#b8d1bf;transition:transform .24s var(--desk-motion),color .22s}
+.admin-sidebar .admin-tabs button::before {content:"";position:absolute;inset-inline-start:0;inset-block:12px;width:3px;background:var(--desk-gold);border-radius:3px;opacity:0;transform:scaleY(.4);transition:transform .24s var(--desk-motion),opacity .2s}
+.admin-sidebar .admin-tabs button[aria-pressed=true] {background:#eef3e8;color:#143d32;border-color:#dfe8d9;box-shadow:0 5px 10px #071f1b26}
+.admin-sidebar .admin-tabs button[aria-pressed=true] svg {color:#3d6c52}
+.admin-sidebar .admin-tabs button[aria-pressed=true]::before {opacity:1;transform:scaleY(1)}
+.admin-sidebar :is(button,a):focus-visible {outline:3px solid var(--desk-gold);outline-offset:2px}
+.sidebar-actions {margin-block-start:auto;display:grid;gap:3px;padding-block-start:23px}
+.sidebar-site {font-size:13px;min-height:44px}
+.admin-sidebar #logout {font-size:13px;min-height:44px;border-color:#d6c18c44;background:#102e2a70;color:#f3ead0}
+.admin-sidebar #logout svg {color:#e4c88a}
+.admin-v4 .button.primary,#refresh,.header-cta,.inspect {
+  min-height:44px;
+  background:#1c644b;
+  color:#fffdf4;
+  border:1px solid #1c644b;
+  text-decoration:none;
+  box-shadow:0 3px 9px #143f3020;
+  transition:background-color .2s,border-color .2s,box-shadow .2s,transform .2s var(--desk-motion);
+}
+.admin-v4 .button.primary {font-weight:700}
+.admin-v4 .button.primary:active:not(:disabled),#refresh:active:not(:disabled),.header-cta:active:not(:disabled),.inspect:active:not(:disabled) {transform:translateY(1px);box-shadow:none}
+@media(hover:hover) and (pointer:fine) {
+  .admin-sidebar .admin-tabs button:not([aria-pressed=true]):hover,.sidebar-site:hover {background:#f7f9f014;border-color:#dbe9d523;color:#fffdf4}
+  .admin-sidebar .admin-tabs button:not([aria-pressed=true]):hover svg,.sidebar-site:hover svg {transform:translateX(-2px);color:#e4cc90}
+  .admin-sidebar #logout:hover {background:#385347;color:#fffdf4;border-color:#d6c18c80}
+  .admin-v4 .button.primary:not(:disabled):hover,#refresh:not(:disabled):hover,.header-cta:not(:disabled):hover,.inspect:not(:disabled):hover {background:#124c3a;border-color:#124c3a;box-shadow:0 5px 12px #143f3033;transform:translateY(-1px)}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .admin-sidebar {animation:sidebar-arrive .42s var(--desk-motion) both}
+  .admin-content>section:not([hidden]) {animation:desk-panel-arrive .25s var(--desk-motion) backwards}
+  @keyframes sidebar-arrive {from {opacity:.35;transform:translateX(7px)}to {opacity:1;transform:translateX(0)}}
+  @keyframes desk-panel-arrive {from {opacity:.7;transform:translateY(4px)}to {opacity:1;transform:translateY(0)}}
+}
+@media(max-width:1200px) and (min-width:901px) {
+  #orders-panel {display:flex;flex-direction:column;align-items:stretch;gap:12px}
+  .filter-row {max-width:none;order:-1}
+  .panel-title {align-self:stretch}
+  table,tbody {display:block}
+  thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  tr {display:grid;grid-template-columns:1.3fr 1fr 1fr;align-items:center;gap:6px;padding:14px;border-bottom:1px solid #bdc8c1}
+  .orders-list td {border:0;padding:0;min-width:0}
+  .client {grid-area:1/1}.number {grid-area:2/1}.copies {grid-area:1/2}.method {grid-area:2/2}.state {grid-area:1/3}.sum {grid-area:2/3}.actions {grid-area:3/3;justify-self:end}
+  .stats>div {padding:15px 13px}
+}
+@media(max-width:900px) {
+  .dashboard-layout {grid-template-columns:minmax(0,1fr);gap:20px;margin-block-start:16px}
+  .admin-sidebar.bar {
+    position:relative;
+    top:auto;
+    min-height:0;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:15px 10px;
+    padding:16px;
+  }
+  .sidebar-identity {border:0;padding:0;gap:9px}
+  .sidebar-cover {width:34px}
+  .sidebar-kicker,.sidebar-descriptor {font-size:10px}
+  .sidebar-name {font-size:23px}
+  .sidebar-caption {display:none}
+  .admin-sidebar .admin-tabs {grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(116px,100%),1fr));gap:6px;border-top:1px solid #d8d5af2c;padding-block-start:12px}
+  .admin-sidebar .admin-tabs button {justify-content:center;font-size:13px;gap:7px;padding:10px 8px;min-height:46px}
+  .admin-sidebar .admin-tabs button svg {width:17px;height:17px}
+  .admin-sidebar .admin-tabs button::before {inset:0 16px auto;height:2px;width:auto;transform:scaleX(.4)}
+  .admin-sidebar .admin-tabs button[aria-pressed=true]::before {transform:scaleX(1)}
+  .sidebar-actions {grid-column:2;grid-row:1;align-self:center;margin:0;padding:0;display:flex;gap:4px}
+  .sidebar-site,.admin-sidebar #logout {width:auto;min-width:44px;min-height:44px;padding:8px;justify-content:center;gap:6px}
+  .sidebar-site span {display:none}
+}
+@media(max-width:430px) {
+  .admin-sidebar.bar {padding:12px 10px;gap:10px 5px}
+  .sidebar-name {font-size:21px}.sidebar-descriptor {display:none}
+  .sidebar-cover {width:31px}
+  .sidebar-actions {gap:3px}
+  .admin-sidebar #logout {font-size:11px;padding:8px 7px}
+  .admin-sidebar #logout svg,.sidebar-site svg {width:17px;height:17px}
+  .admin-sidebar .admin-tabs {grid-template-columns:repeat(auto-fit,minmax(min(84px,100%),1fr));gap:4px;padding-block-start:10px}
+  .admin-sidebar .admin-tabs button {flex-direction:column;gap:4px;padding:7px 4px;min-height:50px;font-size:12px}
+  .admin-sidebar .admin-tabs button::before {inset-inline:10px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .admin-sidebar,.admin-sidebar *,.admin-content>section,.admin-v4 .button.primary,#refresh,.header-cta,.inspect {animation:none!important;transition:none!important}
+  .admin-v4 .button.primary:active,.admin-v4 .button.primary:hover,#refresh:active,#refresh:hover,.header-cta:hover,.header-cta:active,.inspect:active,.inspect:hover,.sidebar-site:hover svg,.admin-sidebar .admin-tabs button:hover svg {transform:none!important}
+}

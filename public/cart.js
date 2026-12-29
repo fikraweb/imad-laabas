@@ -1,4 +1,5 @@
 import {mailbox} from './mailbox.js';
+import {quantityLimit,MAX_COPIES_PER_EDITION} from './quantity.js';
 import {prepareProof,sampleReceipt} from './proof.js';
 // Direct mixed-edition checkout: selections and personal data stay within the current order window.
 const $=s=>document.querySelector(s);
@@ -19,7 +20,7 @@ export function installCart({copyNames,api,notify,money,renderBank,makeCopyButto
  const demo=()=>Boolean(config()&&!config().canOrder&&config().prices_provisional);
  const isEnabled=()=>Boolean(config()&&(demo()||(config().canOrder&&config().cart_ready)));
  const price=k=>config()?.products?.[k]?.price||0;
- const limit=k=>Math.min(10,Math.max(0,config()?.products?.[k]?.stock??10));
+ const limit=k=>quantityLimit(config()?.products?.[k]?.stock);
  const count=()=>editions.reduce((n,k)=>n+quantities[k],0);
  const deliveryNote=({shipping,cod,transfer})=>cod&&transfer
   ? (shipping?'تُحصّل رسوم التوصيل مع المبلغ عند الاستلام.':'')
@@ -35,7 +36,7 @@ export function installCart({copyNames,api,notify,money,renderBank,makeCopyButto
  function setError(message=''){const e=$('#cart-error');e.textContent=message;e.hidden=!message;if(message)e.focus()}
  function setQty(k,amount){
   if(busy||!editions.includes(k))return;
-  quantities[k]=Math.max(0,Math.min(10,Math.trunc(amount)));
+  quantities[k]=Math.max(0,Math.min(MAX_COPIES_PER_EDITION,Math.trunc(amount)));
   if(copies[k].length>quantities[k])copies[k].length=quantities[k];
   while(copies[k].length<quantities[k])copies[k].push({recipient:'self',dedication:''});
   renderTotals();
@@ -365,7 +366,7 @@ export function installCart({copyNames,api,notify,money,renderBank,makeCopyButto
   }
   busy=true;syncProof();cartDialog.dataset.busy='true';const submit=$('#cart-submit');submit.disabled=true;$('#cart-back').disabled=true;cartDialog.querySelector('[data-close]').disabled=true;submit.textContent='جارٍ تسجيل الطلب…';setError();
   try{const result=await api('/api/cart-orders',{method:'POST',body:payload});showSuccess(result,false)}
-  catch(err){setError(err.message||'تعذر تسجيل الطلب. حاول مجددًا.');if(/تغيّر مجموع الطلب|تغيّر مبلغ التحويل|تغيّرت بيانات التحويل/.test(err.message)){try{await reloadConfig();clearProof();review()}catch{}}}
+  catch(err){setError(err.message||'تعذر تسجيل الطلب. حاول مجددًا.');if(/الكمية المطلوبة غير متوفرة|راجع الكميات والمبلغ/.test(err.message)){try{await reloadConfig();clearProof();setStep(0);setError('تغيّر المخزون. راجع الكميات المتاحة قبل تأكيد الطلب.')}catch{}}else if(/تغيّر مجموع الطلب|تغيّر مبلغ التحويل|تغيّرت بيانات التحويل/.test(err.message)){try{await reloadConfig();clearProof();review()}catch{}}}
   finally{busy=false;cartDialog.dataset.busy='false';$('#cart-back').disabled=false;cartDialog.querySelector('[data-close]').disabled=false;submit.textContent='تأكيد الطلب';renderTotals();if(step===3&&!quoted&&$('#cart-success').hidden)setStep(2)}
  });
  renderTotals();return {open};

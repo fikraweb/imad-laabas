@@ -51,3 +51,15 @@ test('additive migration retains historical order with no recipient data',()=>{
  assert.deepEqual({...sql.prepare('SELECT * FROM orders').get()},{id:'1',total:29900,recipient:null,dedication:null});
  sql.close();
 });
+
+
+test('stale dashboard inventory edit cannot undo a reservation or partially save other settings',async()=>{
+ const {req}=setup(),cookie=await login(req);
+ assert.equal((await req('/api/admin/settings','POST',{...settings,classic_stock:10,collector_stock:5},cookie)).status,200);
+ assert.equal((await req('/api/orders','POST',order('classic',2))).status,201);
+ const stale=await req('/api/admin/settings','POST',{...settings,classic_price:9900,classic_stock:12,classic_stock_expected:10,collector_stock:7,collector_stock_expected:5},cookie);
+ assert.equal(stale.status,409);
+ let catalog=(await req('/api/catalog')).data;assert.deepEqual([catalog.products.classic.stock,catalog.products.collector.stock,catalog.products.classic.price],[8,5,8500]);
+ assert.equal((await req('/api/admin/settings','POST',{...settings,classic_stock:12,classic_stock_expected:8,collector_stock:7,collector_stock_expected:5},cookie)).status,200);
+ catalog=(await req('/api/catalog')).data;assert.deepEqual([catalog.products.classic.stock,catalog.products.collector.stock],[12,7]);
+});

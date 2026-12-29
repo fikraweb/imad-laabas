@@ -1,4 +1,5 @@
 import {mailbox} from './mailbox.js';
+import {quantityLimit} from './quantity.js';
 
 import {applyContent} from './editorial.js';
 import {installCart} from './cart.js';
@@ -98,8 +99,9 @@ function renderConfig(){
  $$('[data-stock]').forEach(x=>{const stock=stockFor(x.dataset.stock);x.hidden=stock===null;if(stock!==null)x.textContent=stock===0?'نفدت النسخة':stock<=5?'تبقّى '+stock+' نسخة':'متوفرة في المخزون';x.classList.toggle('stock-low',stock!==null&&stock<=5)});
  window.dispatchEvent(new CustomEvent('store:catalog',{detail:cfg}));
 }
-async function loadConfig(){try{cfg=await api('/api/catalog');renderConfig()}catch(e){$$('[data-price]').forEach(x=>x.textContent='يُحدّد لاحقًا');$$('[data-price-included]').forEach(x=>x.hidden=true);$('#edition-delivery-note').hidden=true;$$('[data-order]').forEach(b=>{b.disabled=true;b.textContent='تعذر تحميل معلومات الطلب'});notify('تعذر تحميل معلومات الطلب. أعد تحميل الصفحة.')}}loadConfig();
-function maxQuantity(){return Math.max(1,Math.min(10,stockFor(selected)??10))}
+async function loadConfig(){try{cfg=await api('/api/catalog');renderConfig();return true}catch(e){cfg=null;$$('[data-price]').forEach(x=>x.textContent='يُحدّد لاحقًا');$$('[data-price-included]').forEach(x=>x.hidden=true);$('#edition-delivery-note').hidden=true;$$('[data-order]').forEach(b=>{b.disabled=true;b.textContent='تعذر تحميل معلومات الطلب'});notify('تعذر تحميل معلومات الطلب. أعد تحميل الصفحة.');return false}}loadConfig();
+window.addEventListener('focus',()=>loadConfig());
+function maxQuantity(){return Math.max(1,quantityLimit(stockFor(selected)))}
 function quantityValue(){const q=Number(orderForm.elements.quantity.value);return Number.isInteger(q)?Math.min(maxQuantity(),Math.max(1,q)):1}
 function recalc(){
  const q=quantityValue(),p=priceFor(selected)||0,ship=cfg?.shipping??0;
@@ -209,7 +211,8 @@ function openOrder(edition){
  $('#submit-order').textContent=publicDemo?'تأكيد الطلب التجريبي':'تأكيد الطلب';
  setOrderEdition(edition);setStep(0,false);orderDialog.showModal();orderDialog.scrollTop=0;$('#order-title').focus({preventScroll:true});
 }
-$$('[data-order]').forEach(b=>b.addEventListener('click',()=>{if(editionReady(b.dataset.order))cart.open(b.dataset.order,b)}));
+let openingCheckout=false;
+$$('[data-order]').forEach(b=>b.addEventListener('click',async()=>{if(openingCheckout)return;openingCheckout=true;try{if(await loadConfig()&&editionReady(b.dataset.order))cart.open(b.dataset.order,b)}finally{openingCheckout=false}}));
 $$('[data-switch-edition]').forEach(b=>b.addEventListener('click',()=>setOrderEdition(b.dataset.switchEdition)));
 $('#checkout-next').addEventListener('click',nextStep);
 $('#checkout-back').addEventListener('click',()=>setStep(currentStep-1));

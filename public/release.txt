@@ -1,1 +1,1 @@
-V10.34 - Professional dashboard and order confirmation safeguards
+V10.35 - Stock-aware checkout, lifecycle safeguards and editorial dashboard
