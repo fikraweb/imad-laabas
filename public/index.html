@@ -149,7 +149,7 @@
 <dialog id="cart-dialog" aria-labelledby="cart-title">
   <header class="cart-head"><div><h2 id="cart-title" tabindex="-1">اطلب نسختك</h2><p class="cart-demo" id="cart-demo" hidden>معاينة تجريبية فقط · لا يتم شحن أي طلب.</p></div><button class="cart-close icon-button" data-close type="button" aria-label="إغلاق نافذة الطلب"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></header>
   <div id="cart-body">
-    <ol class="cart-steps" aria-label="مراحل الطلب"><li data-cart-marker="0" aria-current="step"><b>1</b><span>النسخ</span></li><li data-cart-marker="1"><b>2</b><span>التوصيل</span></li><li data-cart-marker="2"><b>3</b><span>المراجعة</span></li></ol>
+    <ol class="cart-steps" aria-label="مراحل الطلب"><li data-cart-marker="0" aria-current="step"><b>1</b><span>النسخ</span></li><li data-cart-marker="1"><b>2</b><span>التوصيل</span></li><li data-cart-marker="2"><b>3</b><span>المراجعة</span></li><li data-cart-marker="3" hidden><span>التحويل</span></li></ol>
     <div class="cart-layout">
       <form id="cart-form" novalidate>
         <section data-cart-step="0" aria-labelledby="cart-step-0">
@@ -172,6 +172,18 @@
           <h3 id="cart-step-2" tabindex="-1">راجع طلبك</h3>
           <div class="cart-review" id="cart-review"></div>
           <p class="cart-review-note" id="cart-review-note"></p>
+        </section>
+        <section data-cart-step="3" hidden aria-labelledby="cart-step-3">
+          <h3 id="cart-step-3">التحويل البنكي</h3>
+          <div class="transfer-amount"><div>مبلغ التحويل<strong id="transfer-amount"></strong></div><span id="cod-balance"></span></div>
+          <div id="transfer-account"></div>
+          <p class="transfer-tip">أرفق صورة الإيصال فقط. لا تُظهر بيانات البطاقة أو كشف الحساب.</p>
+          <input id="proof-file" hidden type="file" accept="image/png,image/jpeg">
+          <button type="button" class="proof-button" id="proof-choose">اختيار صورة الإثبات</button>
+          <p class="proof-note" id="proof-limit">صورة JPG أو PNG حتى 1 ميغابايت</p>
+          <figure id="proof-figure" hidden><img id="proof-image" alt="معاينة إثبات التحويل"><button id="proof-remove" class="cart-secondary" type="button">إزالة الصورة</button></figure>
+          <p id="proof-status" role="status"></p>
+          <p class="transfer-tip">يبقى الطلب بانتظار المراجعة حتى يتحقق الكاتب من وصول المبلغ قبل الشحن.</p>
         </section>
         <p id="cart-error" class="error" role="alert" tabindex="-1" hidden></p>
       </form>

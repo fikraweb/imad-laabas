@@ -12,7 +12,7 @@ test('static asset CSP preserves JSON-LD and protects document framing',async()=
  assert.match(headers,/script-src 'self' 'sha256-/);
  assert.match(headers,/frame-ancestors 'none'/);
  assert.match(headers,/X-Content-Type-Options: nosniff/);
- assert.match(headers,/\/admin\/\*\n\s+X-Robots-Tag: noindex, nofollow, noarchive\n\s+Cache-Control: no-store/);
+ assert.match(headers,/\/admin\/\*\r?\n\s+X-Robots-Tag: noindex, nofollow, noarchive\r?\n\s+Cache-Control: no-store/);
  assert.match(admin,/<meta name="robots" content="noindex,nofollow">/);
 });
 test('canonical and sitemap identify only the public novel page',async()=>{

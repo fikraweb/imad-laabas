@@ -1,3 +1,4 @@
+import {single,withProof,png,decision} from './proof-fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
@@ -10,6 +11,7 @@ function setup(preview=true){
  const db=new DatabaseSync(':memory:');db.exec(schema);
  const env={DB:createAdapter(db),PREVIEW_MODE:preview?'true':'false',ADMIN_PASSWORD:'test-only-password-123'};
  async function req(path,method='GET',data,cookie,origin='http://test.local'){
+  if(path==='/api/cart-orders'&&data?.items)data=withProof(data);
   const headers={'content-type':'application/json',origin};if(cookie)headers.cookie=cookie;
   if(data instanceof FormData)delete headers['content-type'];
   const r=await worker.fetch(new Request('http://test.local'+path,{method,headers,body:data===undefined?undefined:data instanceof FormData?data:JSON.stringify(data)}),env);
@@ -25,7 +27,7 @@ test('mixed cart charges each edition correctly, one shipping, private individua
  const {db,req}=setup(),cookie=await login(req);const data=mixed();
  const result=await req('/api/cart-orders','POST',data);assert.equal(result.status,201);
  const group=result.data;assert.match(group.id,/^IMAD-CART-[A-F0-9]{12}$/);assert.equal(group.total,76000);assert.equal(group.cod,20500);assert.equal(group.transfer,55500);assert.equal(group.shipping,3500);assert.equal(group.orders.length,2);
- const classic=group.orders.find(o=>o.edition==='classic'),collector=group.orders.find(o=>o.edition==='collector');assert.equal(classic.status,'new');assert.equal(collector.status,'awaiting_transfer');
+ const classic=group.orders.find(o=>o.edition==='classic'),collector=group.orders.find(o=>o.edition==='collector');assert.equal(classic.status,'new');assert.equal(collector.status,'transfer_submitted');
  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM cart_orders').get().n,1);assert.equal(db.prepare('SELECT COUNT(*) AS n FROM orders').get().n,2);
  const track=(await req('/api/orders/track','POST',{id:group.id,token:group.token})).data;assert.deepEqual(track,{id:group.id,shipping:group.shipping,total:group.total,cod:group.cod,transfer:group.transfer,orders:group.orders});
  assert.equal((await req('/api/orders/track','POST',{id:group.id,token:'b'.repeat(48)})).status,404);
@@ -36,9 +38,10 @@ test('mixed cart charges each edition correctly, one shipping, private individua
  assert.equal((await req('/api/admin/orders')).status,401);
  assert.equal((await req('/api/admin/status','POST',{id:classic.id,status:'confirmed'},cookie)).status,200);
  assert.equal((await req('/api/admin/status','POST',{id:classic.id,status:'shipped'},cookie)).status,409);
- const f=new FormData();f.set('id',collector.id);f.set('token',group.token);f.set('receipt',new Blob([new Uint8Array([137,80,78,71,13,10,26,10])],{type:'image/png'}),'test.png');
+ assert.equal((await decision(req,cookie,collector.id,'awaiting_transfer')).status,200);
+ const f=new FormData();f.set('id',collector.id);f.set('token',group.token);f.set('receipt',new Blob([png],{type:'image/png'}),'test.png');
  assert.equal((await req('/api/orders/receipt','POST',f)).status,200);
- assert.equal((await req('/api/admin/status','POST',{id:collector.id,status:'confirmed'},cookie)).status,200);
+ assert.equal((await decision(req,cookie,collector.id,'confirmed')).status,200);
  assert.equal((await req('/api/admin/status','POST',{id:classic.id,status:'shipped'},cookie)).status,200);
 });
 test('cart repeat key is idempotent and rejects different payload, including after stock exhausted',async()=>{
@@ -62,7 +65,7 @@ test('cart stock reservation is atomic across both editions and cancellation res
  const results=await Promise.all([req('/api/cart-orders','POST',mixed('c'.repeat(48))),req('/api/cart-orders','POST',mixed('d'.repeat(48)))]);
  assert.deepEqual(results.map(r=>r.status).sort(),[201,409]);assert.equal(db.prepare('SELECT COUNT(*) AS n FROM cart_orders').get().n,1);assert.equal(db.prepare('SELECT COUNT(*) AS n FROM orders').get().n,2);
  const accepted=results.find(r=>r.status===201).data;
- for(const o of accepted.orders)assert.equal((await req('/api/admin/status','POST',{id:o.id,status:'cancelled'},cookie)).status,200);
+ for(const o of accepted.orders)assert.equal((await decision(req,cookie,o.id,'cancelled')).status,200);
  const c=(await req('/api/catalog')).data;assert.equal(c.products.classic.stock,2);assert.equal(c.products.collector.stock,3);
 });
 test('second insert failure rolls back entire cart and first-edition stock',async()=>{
@@ -164,4 +167,71 @@ test('per-copy preparation is private, reversible and independent of the histori
   assert.equal(snapshot(),before);
  }
  assert.equal('prepared' in (await req('/api/orders/track','POST',{id,token:group.token})).data,false);
+});
+
+test('transfer requires a bounded, fully decoded PNG, exact split and same-origin request before any writes',async()=>{
+ const {db,req}=setup(),data=mixed(),missing=withProof(data);
+ missing.delete('receipt');
+ for(const form of [missing,withProof(data,png,'image/svg+xml'),withProof(data,'<html></html>'),withProof(data,'<svg/>'),withProof(data,png.subarray(0,-2)),withProof(data,Buffer.alloc(1000001))]){
+  const r=await req('/api/cart-orders','POST',form);
+  assert.ok([400,413,415,422].includes(r.status),JSON.stringify(r));
+ }
+ assert.equal((await req('/api/cart-orders','POST',withProof({...data,expected_transfer:76000}))).status,409);
+ assert.equal((await req('/api/cart-orders','POST',withProof(data),undefined,'https://other.invalid')).status,403);
+ for(const table of ['orders','payment_receipts','transfer_reviews'])assert.equal(db.prepare('SELECT count(*) n FROM '+table).get().n,0);
+});
+test('review migration is repeatable, decisions require login and current proof, audit retains the exact amount',async()=>{
+ const {db,req}=setup(),cookie=await login(req);
+ const post=()=>req('/api/cart-orders','POST',mixed());
+ const r=await post(),id=r.data.orders.find(o=>o.edition==='collector').id;
+ await post();
+ assert.equal(db.prepare('SELECT count(*) n FROM payment_receipts').get().n,1);
+ const sql=readFileSync(new URL('../migrations/005-transfer-review.sql',import.meta.url),'utf8');
+ db.exec(sql);db.exec(sql);
+ const body={id,status:'confirmed',receipt_version:'old'};
+ assert.equal((await req('/api/admin/status','POST',body)).status,401);
+ assert.equal((await req('/api/admin/status','POST',body,cookie)).status,409);
+ assert.ok((await decision(req,cookie,id,'shipped')).status>=400);
+ assert.equal(db.prepare('SELECT count(*) n FROM transfer_reviews').get().n,0);
+ assert.equal((await decision(req,cookie,id,'confirmed')).status,200);
+ const log=db.prepare('SELECT * FROM transfer_reviews').all();
+ assert.equal(log.length,1);assert.equal(log[0].amount,55500);assert.equal(log[0].decision,'accepted');
+ assert.ok(Date.parse(log[0].decided_at)&&log[0].receipt_version);
+});
+test('bank details remain unavailable with disabled sales, missing migration blocks proof orders',async()=>{
+ assert.ok((await setup(false).req('/api/transfer-info','POST',{})).status>=400);
+ const {db,req}=setup();db.exec('DROP TRIGGER record_transfer_review');
+ assert.equal((await req('/api/cart-orders','POST',mixed())).status,503);
+});
+
+import {documentSettings as privateDoc} from './document-fixture.mjs';
+test('private JPEG requires an authorized admin, live eligible cart, current quote and matching amount',async()=>{
+ const {req,db}=setup(false),cookie=await login(req);
+ const save=(settings,auth)=>req('/api/admin/settings','POST',settings,auth);
+ const quote=b=>req('/api/transfer-info','POST',b);
+ const data={...mixed(),expected_transfer:55500};
+ const sql=readFileSync(new URL('../migrations/006-private-transfer.sql',import.meta.url),'utf8');
+ db.exec(sql);db.exec(sql);
+ assert.equal((await save(privateDoc)).status,401);
+ assert.equal((await save({...privateDoc,jpeg:btoa('<svg/>')},cookie)).status,400);
+ assert.equal((await save({...privateDoc,rib:'123'},cookie)).status,400);
+ assert.equal((await save({...privateDoc,orders_enabled:false},cookie)).status,200);
+ assert.equal((await quote(data)).status,503);
+ assert.equal((await save(privateDoc,cookie)).status,200);
+ assert.equal((await quote({...data,items:[data.items[0]]})).status,403);
+ assert.equal((await quote({...data,expected_transfer:76000})).status,409);
+ assert.equal((await req('/api/transfer-info','POST',data,undefined,'https://other.invalid')).status,403);
+ const q=await quote(data);
+ assert.equal(q.status,200);assert.ok(q.data.jpeg===privateDoc.jpeg&&q.data.bank.rib===privateDoc.rib);
+ const hidden=r=>{const raw=JSON.stringify(r.data);assert.ok(!raw.includes(privateDoc.rib)&&!raw.includes(privateDoc.jpeg)&&!raw.includes(privateDoc.holder))};
+ hidden(await req('/api/catalog'));
+ const create=()=>req('/api/cart-orders','POST',{...data,bank_snapshot:q.data.snapshot});
+ assert.equal((await save(privateDoc,cookie)).status,200);
+ assert.equal((await create()).status,409);
+ q.data=(await quote(data)).data;
+ const result=await create();assert.equal(result.status,201);hidden(result);
+ const child=result.data.orders.find(o=>o.edition==='collector');
+ const tracked=await req('/api/orders/track','POST',{id:child.id,token:result.data.token});
+ assert.equal(tracked.status,200);hidden(tracked);
+ assert.equal((await save({...privateDoc,holder:'OTHER',jpeg:undefined},cookie)).status,400);
 });

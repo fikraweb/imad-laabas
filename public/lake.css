@@ -649,3 +649,8 @@ h2{font:700 clamp(36px,4vw,64px)/1.5 Ruqaa,Naskh}
 }
 
 .edition-copy h3,.edition-benefits li,.author-copy,.synopsis-text,.hero-statement{overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){
+ .edition.in-view{animation-duration:.68s}
+ .edition.in-view .product-book{animation-duration:.86s}
+ .edition:has(.button:active) .product-book{transform:perspective(950px) translateY(-3px) rotateY(0)}
+}

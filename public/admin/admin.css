@@ -47,3 +47,8 @@
 #editor-status,#migration-msg{color:#794d16;overflow-wrap:anywhere}
 #editor-form[hidden],#editor-panel[hidden]{display:none!important}
 @media(max-width:740px){#editor-fields{grid-template-columns:1fr}.admin-tabs [data-tab=editor]{grid-column:1/-1}}
+.admin-proof{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.admin-proof img{display:block;width:min(100%,520px);height:auto;margin:auto}
+.admin-proof img[hidden]{display:none}
+.admin-proof :is(p,strong){flex-basis:100%}
+.decision-log summary{cursor:pointer;padding:12px 0}

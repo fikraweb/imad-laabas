@@ -35,7 +35,7 @@ npm test
 
 - الغلاف الأمامي والخلفي هما النسختان الأصليتان المرسلتان في PDF، محولتان إلى WebP. الختم الذهبي المصوّر عنصر بصري خاص بالنسخة الموقعة. لا تُنشر ملفات PDF الأصلية.
 - كتاب قابل للقلب والتكبير، ومشهد متدرّج مع التمرير مستوحى من ملخص الرواية، ودعم تقليل الحركة.
-- يختار العميل نسخة الكاتب ويرفق صورة JPG/PNG أو ملف PDF لإثبات التحويل (حد أقصى 1 MB). المرجع بديل عند عدم إرفاق ملف. الإثبات خاص بالإدارة ولا يظهر عبر رابط عام.
+- يختار العميل نسخة الكاتب ويرفق صورة JPG/PNG لإثبات التحويل (حد أقصى 1 MB). المرجع بديل عند عدم إرفاق ملف. الإثبات خاص بالإدارة ولا يظهر عبر رابط عام.
 - المخزون محدد اختياريًا لكل نسخة. يخصم تلقائيًا عند الطلب، ويرجع إذا أُلغي الطلب قبل الشحن. الكميات القديمة غير المحجوزة لا تُعاد عند الإلغاء.
 - لا تغيّر أسعار المتجر والمعلومات البنكية عند التحديث. في الإدارة، اترك المخزون فارغًا إذا لم يتم تحديد الكمية، أو أدخل العدد الفعلي. لا تؤكد التحويل حتى يتحقق الكاتب من المبلغ فعليًا في حسابه.
 
@@ -86,3 +86,10 @@ V10.1 — Fresh databases use schema.sql. Existing V10 databases require migrati
 - The cards advertise the delivered single-copy amounts (120 MAD classic and 220 MAD collector under the existing 85/185 + 35 MAD defaults) based on the live catalog, never by changing a stored unit price. Unknown price/delivery configuration suppresses the inclusive-price note. The note clearly identifies one copy; checkout still charges shipping once per order, with the existing mixed-payment allocation.
 - The author's edition receives a champagne-gold surface, foil-style border and matching accessible CTA. The standard edition retains the soft forest-green palette. The two facing cards, actual covers and fulfillment workflow are preserved. The administration still edits book prices excluding delivery.
 - No production orders, bank details, historical totals, or database schema were changed.
+
+## V10.16 — مراجعة التحويل
+- التجربة العامة تستخدم بيانات وصورة اصطناعيتين فقط ولا تنشئ طلبًا. للاختبار المحلي استعمل قاعدة معزولة ووضع المعاينة وصورة اختبار فقط.
+- تؤخذ الرسوم مرة واحدة، مع الدفع عند التسليم إن وجدت نسخة عادية. يطابق الخادم المجموع ومبلغ التحويل وإعدادات البنك قبل الحفظ.
+- يرسل متصفح العميل الطلب المحتوي على نسخة الكاتب مع الصورة في طلب واحد إلى /api/cart-orders. تُحوّل الصورة إلى PNG بحد 1,000,000 بايت. تحفظ في payment_receipts ولا تتاح قراءتها إلا للإدارة. يعيد العميل الإرسال عبر رابط التتبع الخاص عند طلب صورة جديدة.
+- اعتماد التحويل يتطلب التحقق من الحساب البنكي يدويًا. الرفض يلغي طلب نسخة الكاتب، وطلب صورة جديدة يبقيه معلقًا. يحتفظ السجل بوقت القرار والمبلغ وإصدار الصورة، ولا يحفظ نسخًا من الصور المستبدلة.
+- قبل النشر، تحقق من نقطة استعادة قاعدة imad-laabas-orders ومن الجداول السابقة، ثم طبّق migrations/005-transfer-review.sql مرة واحدة وتحقق من transfer_reviews وrecord_transfer_review في sqlite_master. اختبر بيئة Worker معزولة قبل ترقية الفرع. أبقِ الطلبات معطّلة حتى اعتماد بيانات الحساب والحصول على موافقة صريحة.
