@@ -12,7 +12,7 @@ export function withProof(data,bytes=png,mime='image/png'){
  const item=data.items.find(i=>i.edition==='collector');
  if(!item)return data;
  const form=new FormData();
- form.set('order',JSON.stringify({expected_transfer:item.quantity*18500+(data.items.length===1?3500:0),...data}));
+ form.set('order',JSON.stringify({expected_transfer:data.expected_total,...data}));
  form.set('receipt',new Blob([bytes],{type:mime}),'test.png');
  return form;
 }
@@ -27,5 +27,5 @@ export async function single(req,data){
 }
 export async function decision(req,cookie,id,status){
  const orders=(await req('/api/admin/orders','GET',undefined,cookie)).data.orders;
- return req('/api/admin/status','POST',{id,status,receipt_version:orders.find(o=>o.id===id)?.receipt_version},cookie);
+ return req('/api/admin/status','POST',{id,status,verified_amount:orders.find(o=>o.id===id)?.full_transfer,receipt_version:orders.find(o=>o.id===id)?.receipt_version},cookie);
 }

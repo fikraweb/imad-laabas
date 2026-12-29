@@ -91,10 +91,25 @@ if(!['self','gift'].includes(recipient))fail('اختر لمن هذه النسخ�
 const nameForBook=b.dedication===undefined?'':b.dedication;
 if(typeof nameForBook!=='string'||nameForBook.length>80||/[<>\p{Cc}\p{Cf}]/u.test(nameForBook))fail('أدخل اسمًا صالحًا للإهداء.');
 return {recipient,dedication:recipient==='gift'?(nameForBook.trim()||null):null,edition:b.edition,quantity,name:text(b.name,100,2),phone,city:text(b.city,100,2),address:text(b.address,500,4),note:text(b.note||'',500,0)}}
-async function newOrder(request,env){const s=await settings(env),stock=await inventory(env),c=config(s,env,stock);if(!c.canOrder)fail('الطلبات غير متاحة حاليًا.',503);await checkLimit(env,await ipKey(request,'order'),12,600);const payload=await body(request),o=validOrder(payload);if(o.edition==='collector')fail('استعمل نافذة الطلب لإرفاق الإثبات.');const price=c.products[o.edition].price,shipping=c.shipping;if(stock[o.edition]!==null&&o.quantity>stock[o.edition])fail('الكمية المطلوبة غير متوفرة في المخزون.',409);if(!price)fail('هذه النسخة غير متاحة حاليًا.',503);const id='IMAD-'+nonce(5).toUpperCase();const token=nonce();const total=price*o.quantity+shipping;if(payload.expected_total!==undefined&&(!Number.isSafeInteger(payload.expected_total)||payload.expected_total!==total))fail('تغيّر مجموع الطلب. راجع المبلغ المحدّث ثم أعد التأكيد.',409);const status=o.edition==='classic'?'new':'awaiting_transfer';const t=timestamp(),bank=o.edition==='collector'?bankOf(s):{bank:'',holder:'',rib:''};
+async function newOrder(request,env){const s=await settings(env),stock=await inventory(env),c=config(s,env,stock);if(!c.canOrder)fail('الطلبات غير متاحة حاليًا.',503);await checkLimit(env,await ipKey(request,'order'),12,600);const payload=await body(request),o=validOrder(payload);if(payload.items!==undefined||o.edition==='collector')fail('استعمل نافذة الطلب لإرفاق الإثبات.');const price=c.products[o.edition].price,shipping=c.shipping;if(stock[o.edition]!==null&&o.quantity>stock[o.edition])fail('الكمية المطلوبة غير متوفرة في المخزون.',409);if(!price)fail('هذه النسخة غير متاحة حاليًا.',503);const id='IMAD-'+nonce(5).toUpperCase();const token=nonce();const total=price*o.quantity+shipping;if(payload.expected_total!==undefined&&(!Number.isSafeInteger(payload.expected_total)||payload.expected_total!==total))fail('تغيّر مجموع الطلب. راجع المبلغ المحدّث ثم أعد التأكيد.',409);const status=o.edition==='classic'?'new':'awaiting_transfer';const t=timestamp(),bank=o.edition==='collector'?bankOf(s):{bank:'',holder:'',rib:''};
 try{await env.DB.prepare('INSERT INTO orders(id,token_hash,edition,name,phone,city,address,note,recipient,dedication,quantity,price,shipping,total,status,bank,holder,rib,created_at,updated_at,demo) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(id,await sha(token),o.edition,o.name,o.phone,o.city,o.address,o.note,o.recipient,o.dedication,o.quantity,price,shipping,total,status,bank.bank,bank.holder,bank.rib,t,t,demoFlag(env)).run()}catch(e){if(String(e?.message||'').includes('insufficient_stock'))fail('الكمية المطلوبة غير متوفرة في المخزون.',409);throw e}
 return json({id,token,edition:o.edition,quantity:o.quantity,price,shipping,total,status,bank},201)}
-// A cart is one delivery with two independently payable edition rows.
+// Mixed carts created under this policy have one payment owner. The original
+// unprefixed request hashes and line allocations remain valid for old orders.
+const fullPrefix='full:';
+async function fullPayment(env,id){
+ if(!await cartTablesReady(env))return null;
+ return env.DB.prepare(`SELECT c.id AS cart_id,owner.total AS full_transfer,owner.id AS payment_owner
+  FROM cart_order_items i JOIN cart_orders c ON c.id=i.cart_id
+  JOIN cart_order_items peer ON peer.cart_id=c.id JOIN orders owner ON owner.id=peer.order_id
+  WHERE i.order_id=? AND c.demo=? AND owner.demo=c.demo AND owner.edition='collector'
+  AND c.request_hash LIKE 'full:%'`).bind(id,demoFlag(env)).first();
+}
+function lineView(o,amount){
+ if(!amount)return o;
+ return {...o,total:o.quantity*o.price+o.shipping,full_transfer:amount};
+}
+
 const cartNotFound='لم يُعثر على الطلب أو رمز التتبع غير صالح.';
 function validCart(b){
  if(!match(b.checkout_key,/^[a-f0-9]{48}$/)||!Array.isArray(b.items)||b.items.length<1||b.items.length>2)fail('بيانات السلة غير صالحة.');
@@ -115,13 +130,14 @@ function validCart(b){
  return {...contact,items};
 }
 async function readCart(env,id,hash){
- const group=await env.DB.prepare('SELECT id,shipping FROM cart_orders WHERE id=? AND token_hash=? AND demo=?').bind(id,hash,demoFlag(env)).first();
+ const group=await env.DB.prepare('SELECT id,shipping,request_hash FROM cart_orders WHERE id=? AND token_hash=? AND demo=?').bind(id,hash,demoFlag(env)).first();
  if(!group)return null;
  const rows=await env.DB.prepare('SELECT orders.*, EXISTS(SELECT 1 FROM payment_receipts WHERE order_id=orders.id) AS has_receipt FROM orders JOIN cart_order_items i ON i.order_id=orders.id WHERE i.cart_id=? AND orders.demo=? ORDER BY orders.edition').bind(id,demoFlag(env)).all();
  const orders=rows.results.map(publicOrder);
  const cod=orders.filter(o=>o.edition==='classic').reduce((a,o)=>a+o.total,0);
  const transfer=orders.filter(o=>o.edition==='collector').reduce((a,o)=>a+o.total,0);
- return {id:group.id,shipping:group.shipping,total:cod+transfer,cod,transfer,orders};
+ return {id:group.id,shipping:group.shipping,total:cod+transfer,cod,transfer,
+  orders:group.request_hash.startsWith(fullPrefix)?orders.map(o=>lineView(o,transfer)):orders};
 }
 async function findCartByKey(env,hash){return env.DB.prepare('SELECT id,request_hash FROM cart_orders WHERE token_hash=? AND demo=?').bind(hash,demoFlag(env)).first()}
 async function proofImage(file){
@@ -137,7 +153,7 @@ async function reviewReady(env){
 }
 // Bind the quote to the exact validated cart and the current private document.
 async function quoteId(s,order,key){
- return sha(JSON.stringify([s.documentRevision,bankOf(s),order,key,s.classic_price,s.collector_price,s.shipping]));
+ return sha(JSON.stringify(["prepaid-v1",s.documentRevision,bankOf(s),order,key,s.classic_price,s.collector_price,s.shipping]));
 }
 async function transferInfo(request,env){
  await checkLimit(env,await ipKey(request,'quote'),30,600);
@@ -149,7 +165,7 @@ async function transferInfo(request,env){
  if(!special)fail('لا تتطلب هذه السلة تحويلاً.',403);
  const stock=await inventory(env),products=config(s,env,stock).products;
  const total=order.items.reduce((v,i)=>v+i.quantity*products[i.edition].price,s.shipping);
- const amount=special.quantity*s.collector_price+(order.items.length===1?s.shipping:0);
+ const amount=total;
  if(total!==payload.expected_total||amount!==payload.expected_transfer||
     order.items.some(i=>stock[i.edition]!=null&&stock[i.edition]<i.quantity))fail('راجع الكميات والمبلغ.',409);
  const doc=await env.DB.prepare('SELECT jpeg FROM private_transfer_document WHERE id=1 AND revision=?').bind(s.documentRevision).first();
@@ -173,7 +189,11 @@ async function newCart(request,env){
  async function existing(){
   const old=await findCartByKey(env,hash);
   if(!old)return null;
-  if(old.request_hash!==digest)fail('هذه السلة سبق تسجيلها ببيانات مختلفة.',409);
+  if(old.request_hash.startsWith(fullPrefix)){
+   const stored=await readCart(env,old.id,hash);
+   if(payload.expected_transfer!==stored.transfer)fail('تغيّر مبلغ التحويل. راجع الطلب.',409);
+  }
+  if(old.request_hash!==digest&&old.request_hash!==fullPrefix+digest)fail('هذه السلة سبق تسجيلها ببيانات مختلفة.',409);
   return json({...await readCart(env,old.id,hash),token:key},201);
  }
  const previous=await existing();if(previous)return previous;
@@ -181,19 +201,21 @@ async function newCart(request,env){
  if(!Number.isSafeInteger(payload.expected_total)||payload.expected_total!==total)fail('تغيّر مجموع الطلب. راجع الأسعار ثم أعد التأكيد.',409);
  for(const item of o.items){if(!c.products[item.edition].price)fail('سعر النسخة غير متاح.',503);if(stock[item.edition]!==null&&stock[item.edition]<item.quantity)fail('الكمية المطلوبة غير متوفرة في المخزون.',409)}
  const collector=o.items.find(i=>i.edition==='collector');
- const transfer=collector?collector.quantity*c.products.collector.price+(o.items.length===1?shipping:0):0;
+ const transfer=collector?total:0;
  if(collector&&!await reviewReady(env))fail('التحويل غير متاح.',503);
- if(collector&&payload.expected_transfer!==transfer)fail('تغيّر مبلغ التحويل. راجع الطلب.',409);
+ if((collector||payload.expected_transfer!==undefined)&&payload.expected_transfer!==transfer)fail('تغيّر مبلغ التحويل. راجع الطلب.',409);
  if(collector&&!demo(env)&&payload.bank_snapshot!==await quoteId(s,o,key))fail('تغيّرت بيانات التحويل. راجع الإدارة قبل الدفع.',409);
  if(!collector&&file)fail('لا يلزم إثبات للدفع عند الاستلام.');
  const proof=collector?await proofImage(file):null;
  const cartId='IMAD-CART-'+nonce(6).toUpperCase(),now=timestamp(),demoValue=demoFlag(env);
- const statements=[env.DB.prepare('INSERT INTO cart_orders(id,token_hash,request_hash,demo,shipping,created_at) VALUES(?,?,?,?,?,?)').bind(cartId,hash,digest,demoValue,shipping,now)];
- const payer=o.items.some(i=>i.edition==='classic')?'classic':'collector';
+ const statements=[env.DB.prepare('INSERT INTO cart_orders(id,token_hash,request_hash,demo,shipping,created_at) VALUES(?,?,?,?,?,?)').bind(cartId,hash,o.items.length===2?fullPrefix+digest:digest,demoValue,shipping,now)];
+ const payer=collector?'collector':'classic';
  for(const item of o.items){
   const id='IMAD-'+nonce(5).toUpperCase(),price=c.products[item.edition].price;
-  // Shipping is allocated at most once to COD when present, never once per copy or edition.
-  const delivery=item.edition===payer?shipping:0,amount=price*item.quantity+delivery,status=item.edition==='classic'?'new':'transfer_submitted';
+  // Store the collectible amount once. The existing review trigger records
+  // owner.total and revenue sums it once. Line values use snapshot price × qty.
+  const delivery=item.edition===payer?shipping:0,amount=item.edition===payer?total:0;
+  const status=collector?'transfer_submitted':'new';
   const bank={bank:'',holder:'',rib:''};
   const gift=item.copies.some(c=>c.recipient==='gift');
   const dedication=item.quantity===1?item.copies[0].dedication:null;
@@ -228,14 +250,18 @@ async function uploadReceipt(request,env){
  await checkLimit(env,await ipKey(request,'receipt'),12,600);
  const f=await boundedForm(request);
  const b={id:f.get('id'),token:f.get('token')};const r=await findOrder(env,b);
+ const group=await fullPayment(env,r.id);
+ if(group&&f.get('expected_transfer')!==String(group.full_transfer))fail('تحقق من مبلغ التحويل الكامل.',409);
  if(r.edition!=='collector'||!['awaiting_transfer','transfer_submitted'].includes(r.status))fail('لا يمكن إرفاق إثبات لهذا الطلب.');
  if(r.status==='transfer_submitted'&&r.has_receipt)fail('الإثبات قيد المراجعة.',409);
  const buffer=await proofImage(f.get('receipt')),bytes=new Uint8Array(buffer),mime='image/png';
  const reference=text(f.get('reference')||r.reference||'',120,0),now=timestamp();
  const insertion=env.DB.prepare("INSERT INTO payment_receipts(order_id,mime,contents,bytes,updated_at) SELECT id,?,?,?,? FROM orders WHERE id=? AND demo=? AND edition='collector' AND (status='awaiting_transfer' OR (status='transfer_submitted' AND NOT EXISTS(SELECT 1 FROM payment_receipts WHERE order_id=orders.id))) ON CONFLICT(order_id) DO UPDATE SET mime=excluded.mime,contents=excluded.contents,bytes=excluded.bytes,updated_at=excluded.updated_at").bind(mime,buffer,bytes.length,now,r.id,demoFlag(env));
  const update=env.DB.prepare("UPDATE orders SET reference=?,status='transfer_submitted',updated_at=? WHERE id=? AND demo=? AND edition='collector' AND status IN ('awaiting_transfer','transfer_submitted') AND changes()=1").bind(reference,now,r.id,demoFlag(env));
- const result=await env.DB.batch([insertion,update]);if(!result[0]?.meta?.changes||!result[1]?.meta?.changes)fail('تغيرت حالة الطلب. أعد المحاولة.',409);
- return json(publicOrder({...r,reference,status:'transfer_submitted',has_receipt:true}));
+ const writes=[insertion,update];
+ if(group)writes.push(env.DB.prepare("UPDATE orders SET status='transfer_submitted',updated_at=? WHERE id IN (SELECT order_id FROM cart_order_items WHERE cart_id=?) AND edition='classic' AND status='awaiting_transfer' AND demo=? AND changes()=1").bind(now,group.cart_id,demoFlag(env)));
+ const result=await env.DB.batch(writes);if(!result[0]?.meta?.changes||!result[1]?.meta?.changes)fail('تغيرت حالة الطلب. أعد المحاولة.',409);
+ return json(lineView(publicOrder({...r,reference,status:'transfer_submitted',has_receipt:true}),group?.full_transfer));
 }
 async function downloadReceipt(env,id){
  if(!match(id,/^IMAD-[A-F0-9]{10}$/))fail('الملف غير موجود.',404);
@@ -246,11 +272,28 @@ async function downloadReceipt(env,id){
  return new Response(new Uint8Array(r.contents),{headers:{...headers,'content-type':r.mime,'content-disposition':'attachment; filename="receipt-'+id+'.'+ext+'"','content-length':String(r.bytes),'content-security-policy':"default-src 'none'; sandbox",'cache-control':'private, no-store'}});
 }
 const allowed={new:['confirmed','cancelled'],awaiting_transfer:['cancelled'],transfer_submitted:['confirmed','awaiting_transfer','cancelled'],confirmed:['shipped','cancelled'],shipped:['delivered'],delivered:[],cancelled:[]};
-async function updateStatus(env,b){const id=text(b.id,40),status=text(b.status,30);const r=await env.DB.prepare('SELECT status,edition FROM orders WHERE id=? AND demo=?').bind(id,demo(env)?1:0).first();if(!r)fail('الطلب غير موجود.',404);if(!allowed[r.status]?.includes(status))fail('هذا الانتقال غير مسموح به.');if(r.edition==='collector'&&['transfer_submitted','awaiting_transfer'].includes(r.status)){
+async function updateStatus(env,b){const id=text(b.id,40),status=text(b.status,30);const r=await env.DB.prepare('SELECT status,edition FROM orders WHERE id=? AND demo=?').bind(id,demo(env)?1:0).first();if(!r)fail('الطلب غير موجود.',404);const group=await fullPayment(env,id);
+ if(group&&id!==group.payment_owner)fail('تُدار السلة كاملة من نسخة الكاتب.',409);
+ if(!allowed[r.status]?.includes(status))fail('هذا الانتقال غير مسموح به.');if(r.edition==='collector'&&['transfer_submitted','awaiting_transfer'].includes(r.status)){
  if(!await reviewReady(env))fail('سجل المراجعة غير متاح.',503);
  if(status==='confirmed'&&(typeof b.receipt_version!=='string'||!b.receipt_version))fail('راجع صورة الإثبات أولاً.',409);
 }
-if(status==='shipped'&&await cartTablesReady(env)){const blocked=await env.DB.prepare("SELECT 1 AS blocked FROM cart_order_items i JOIN cart_order_items j ON j.cart_id=i.cart_id JOIN orders o ON o.id=j.order_id WHERE i.order_id=? AND o.demo=? AND o.edition='collector' AND o.status IN ('awaiting_transfer','transfer_submitted')").bind(id,demoFlag(env)).first();if(blocked)fail('لا يمكن شحن السلة قبل تأكيد تحويل نسخة الكاتب، أو إلغائها.',409)};const decision=r.edition==='collector'&&r.status==='transfer_submitted';
+if(group){
+  if(status==='confirmed'&&b.verified_amount!==group.full_transfer)fail('يجب مطابقة كامل مبلغ التحويل.',409);
+  // One compare-and-set for both rows. A stale receipt or decision updates neither.
+  const result=await env.DB.prepare(`UPDATE orders SET status=?,updated_at=? WHERE demo=? AND status=? AND id IN (
+   SELECT i.order_id FROM cart_order_items i JOIN orders owner ON owner.id=?
+   WHERE i.cart_id=? AND owner.demo=? AND owner.status=? AND owner.total=?
+   AND (SELECT count(*) FROM cart_order_items j JOIN orders line ON line.id=j.order_id
+        WHERE j.cart_id=i.cart_id AND line.demo=owner.demo AND line.status=owner.status)=2
+   AND (owner.status!='transfer_submitted' OR EXISTS (
+    SELECT 1 FROM payment_receipts p WHERE p.order_id=owner.id AND p.updated_at=?))
+  )`).bind(status,timestamp(),demoFlag(env),r.status,id,group.cart_id,demoFlag(env),r.status,group.full_transfer,
+   typeof b.receipt_version==='string'?b.receipt_version:'').run();
+  if(result.meta.changes!==2)fail('تغيرت حالة الطلب، أعد تحميل القائمة.',409);
+  return json({ok:true});
+ }
+ if(status==='shipped'&&await cartTablesReady(env)){const blocked=await env.DB.prepare("SELECT 1 AS blocked FROM cart_order_items i JOIN cart_order_items j ON j.cart_id=i.cart_id JOIN orders o ON o.id=j.order_id WHERE i.order_id=? AND o.demo=? AND o.edition='collector' AND o.status IN ('awaiting_transfer','transfer_submitted')").bind(id,demoFlag(env)).first();if(blocked)fail('لا يمكن شحن السلة قبل تأكيد تحويل نسخة الكاتب، أو إلغائها.',409)};const decision=r.edition==='collector'&&r.status==='transfer_submitted';
  const result=await env.DB.prepare("UPDATE orders SET status=?,updated_at=? WHERE id=? AND status=? AND demo=? AND (?=0 OR COALESCE((SELECT updated_at FROM payment_receipts WHERE order_id=orders.id),'')=?)").bind(status,timestamp(),id,r.status,demoFlag(env),+decision,typeof b.receipt_version==='string'?b.receipt_version:'').run();if(!result.meta.changes)fail('تغيرت حالة الطلب، أعد تحميل القائمة.',409);return json({ok:true})}
 function validDocument(value){
  if(typeof value!=='string'||value.length>400000||!/^[/+A-Za-z0-9]+={0,2}$/.test(value))return false;
@@ -290,7 +333,9 @@ if(path==='/api/transfer-info'&&method==='POST')return transferInfo(request,env)
 if(path==='/api/catalog'&&method==='GET')return json(await catalog(env));
 if(path==='/api/orders'&&method==='POST')return newOrder(request,env);
 if(path==='/api/cart-orders'&&method==='POST')return newCart(request,env);
-if(path==='/api/orders/track'&&method==='POST'){const b=await body(request);return typeof b.id==='string'&&b.id.startsWith('IMAD-CART-')?trackCart(env,b):json(publicOrder(await findOrder(env,b)))}
+if(path==='/api/orders/track'&&method==='POST'){const b=await body(request);if(typeof b.id==='string'&&b.id.startsWith('IMAD-CART-'))return trackCart(env,b);
+ const row=await findOrder(env,b);
+ return json(lineView(publicOrder(row),(await fullPayment(env,row.id))?.full_transfer))}
 if(path==='/api/orders/receipt'&&method==='POST')return uploadReceipt(request,env);
 if(path==='/api/orders/transfer'&&method==='POST')fail('صورة الإثبات مطلوبة.');
 if(path==='/api/admin/login'&&method==='POST')return login(request,env);
@@ -301,13 +346,13 @@ if(method==='POST'&&['/api/admin/content','/api/admin/preparation','/api/admin/s
 }
 if(path==='/api/admin/content'&&['GET','POST'].includes(method))return editorial(request,env);
 if(path==='/api/admin/preparation'&&method==='POST')return prepareCopy(request,env);
-if(path==='/api/admin/settings'&&method==='GET')return json(await settingsInfo(env));if(path==='/api/admin/settings'&&method==='POST')return saveSettings(env,await body(request,410000));if(path==='/api/admin/orders'&&method==='GET'){const rows=await env.DB.prepare('SELECT (SELECT updated_at FROM payment_receipts WHERE order_id=orders.id) AS receipt_version,id,edition,name,phone,city,address,note,recipient,dedication,quantity,price,shipping,total,status,reference,created_at,updated_at,EXISTS(SELECT 1 FROM payment_receipts WHERE order_id=orders.id) AS has_receipt FROM orders WHERE demo=? ORDER BY created_at DESC LIMIT 500').bind(demo(env)?1:0).all();const totals=await env.DB.prepare("SELECT COUNT(*) AS count,COALESCE(SUM(CASE WHEN status IN ('new','awaiting_transfer','transfer_submitted') THEN 1 ELSE 0 END),0) AS pending,COALESCE(SUM(CASE WHEN status='transfer_submitted' THEN 1 ELSE 0 END),0) AS transfers,COALESCE(SUM(CASE WHEN status='delivered' THEN total ELSE 0 END),0) AS delivered_total,COALESCE(SUM(CASE WHEN status='delivered' THEN 1 ELSE 0 END),0) AS delivered FROM orders WHERE demo=?").bind(demoFlag(env)).first();if(await cartTablesReady(env)){const grouped=await env.DB.prepare('SELECT i.order_id,i.cart_id,i.gifts FROM cart_order_items i JOIN orders o ON o.id=i.order_id WHERE o.demo=? ORDER BY o.created_at DESC LIMIT 500').bind(demoFlag(env)).all();const map=new Map(grouped.results.map(r=>[r.order_id,r]));for(const row of rows.results){const item=map.get(row.id);if(item){row.cart_id=item.cart_id;row.copies=JSON.parse(item.gifts)}}if(await profile(env)){
- const prepared=await env.DB.prepare('SELECT p.order_id,p.position FROM copy_preparation p JOIN (SELECT id FROM orders WHERE demo=? ORDER BY created_at DESC LIMIT 500) o ON o.id=p.order_id WHERE p.ready=1').bind(demoFlag(env)).all();
+if(path==='/api/admin/settings'&&method==='GET')return json(await settingsInfo(env));if(path==='/api/admin/settings'&&method==='POST')return saveSettings(env,await body(request,410000));if(path==='/api/admin/orders'&&method==='GET'){const rows=await env.DB.prepare('SELECT (SELECT updated_at FROM payment_receipts WHERE order_id=orders.id) AS receipt_version,id,edition,name,phone,city,address,note,recipient,dedication,quantity,price,shipping,total,status,reference,created_at,updated_at,EXISTS(SELECT 1 FROM payment_receipts WHERE order_id=orders.id) AS has_receipt FROM orders WHERE demo=? ORDER BY created_at DESC,id DESC LIMIT 500').bind(demo(env)?1:0).all();const totals=await env.DB.prepare("SELECT COUNT(*) AS count,COALESCE(SUM(CASE WHEN status IN ('new','awaiting_transfer','transfer_submitted') THEN 1 ELSE 0 END),0) AS pending,COALESCE(SUM(CASE WHEN status='transfer_submitted' THEN 1 ELSE 0 END),0) AS transfers,COALESCE(SUM(CASE WHEN status='delivered' THEN total ELSE 0 END),0) AS delivered_total,COALESCE(SUM(CASE WHEN status='delivered' THEN 1 ELSE 0 END),0) AS delivered FROM orders WHERE demo=?").bind(demoFlag(env)).first();if(await cartTablesReady(env)){const grouped=await env.DB.prepare('SELECT i.order_id,i.cart_id,i.gifts,CASE WHEN c.request_hash LIKE \'full:%\' THEN (SELECT a.total FROM cart_order_items j JOIN orders a ON a.id=j.order_id WHERE j.cart_id=c.id AND a.edition=\'collector\') END AS full_transfer FROM cart_order_items i JOIN cart_orders c ON c.id=i.cart_id JOIN orders o ON o.id=i.order_id WHERE o.demo=? AND o.id IN (SELECT id FROM orders WHERE demo=? ORDER BY created_at DESC,id DESC LIMIT 500)').bind(demoFlag(env),demoFlag(env)).all();const map=new Map(grouped.results.map(r=>[r.order_id,r]));for(const row of rows.results){const item=map.get(row.id);if(item){Object.assign(row,lineView(row,item.full_transfer));row.cart_id=item.cart_id;row.copies=JSON.parse(item.gifts)}}if(await profile(env)){
+ const prepared=await env.DB.prepare('SELECT p.order_id,p.position FROM copy_preparation p JOIN (SELECT id FROM orders WHERE demo=? ORDER BY created_at DESC,id DESC LIMIT 500) o ON o.id=p.order_id WHERE p.ready=1').bind(demoFlag(env)).all();
  const marked=new Set(prepared.results.map(r=>r.order_id+':'+r.position));
  for(const row of rows.results)if(row.copies)row.prepared=row.copies.map((_,i)=>marked.has(row.id+':'+i));
 }
 const stats=await env.DB.prepare("SELECT COUNT(DISTINCT COALESCE(i.cart_id,o.id)) AS count,COUNT(DISTINCT CASE WHEN o.status IN ('new','awaiting_transfer','transfer_submitted') THEN COALESCE(i.cart_id,o.id) END) AS pending,COUNT(DISTINCT CASE WHEN o.status='transfer_submitted' THEN COALESCE(i.cart_id,o.id) END) AS transfers,COUNT(DISTINCT CASE WHEN o.status='delivered' THEN COALESCE(i.cart_id,o.id) END) AS delivered FROM orders o LEFT JOIN cart_order_items i ON o.id=i.order_id WHERE o.demo=?").bind(demoFlag(env)).first();Object.assign(totals,stats)}if(await reviewReady(env)){
- const history=await env.DB.prepare('SELECT h.order_id,h.amount,h.decision,h.decided_at FROM transfer_reviews h JOIN (SELECT id FROM orders WHERE demo=? ORDER BY created_at DESC LIMIT 500) o ON o.id=h.order_id ORDER BY h.sequence DESC').bind(demoFlag(env)).all();
+ const history=await env.DB.prepare('SELECT h.order_id,h.amount,h.decision,h.decided_at FROM transfer_reviews h JOIN (SELECT id FROM orders WHERE demo=? ORDER BY created_at DESC,id DESC LIMIT 500) o ON o.id=h.order_id ORDER BY h.sequence DESC').bind(demoFlag(env)).all();
  const records=new Map(rows.results.map(o=>[o.id,o]));
  for(const h of history.results){const row=records.get(h.order_id);if(row)(row.reviews??=[]).push(h)}
 }

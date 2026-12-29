@@ -54,15 +54,15 @@ npm test
 - لوحة الإدارة تعرض إجمالي الطلبات في قاعدة البيانات، الطلبات التي تحتاج متابعة، التحويلات، قيمة الطلبات المسلّمة والمخزون. تبقى قائمة أحدث 500 طلب قابلة للبحث والتصفية؛ الإثباتات خاصة بالإدارة.
 - مراجعة V4: 11 اختبارًا آليًا للخادم؛ اختبار واجهة Chromium بعرض 1440 و390 و320، السحب بالماوس واللمس، لوحة المفاتيح وتقليل الحركة، تغيير النسخة والكمية، طلب تجريبي فقط، تسجيل دخول الإدارة، القوائم وحفظ الإعدادات. أُصلح انقطاع حركة الكتاب عند المقاطعة، وأزيلت الأقسام المتكررة وزري الغلاف. لا تحتاج V4 إلى ترقية قاعدة البيانات الجديدة فوق V3.
 
-رسوم التوصيل 35 درهمًا مرة واحدة لكل طلب. تُدفع عند الاستلام إذا تضمن الطلب نسخة عادية، وإلا فتُضاف إلى التحويل البنكي. تبقى مبالغ الطلبات السابقة كما سُجلت.
+رسوم التوصيل 35 درهمًا مرة واحدة لكل طلب. إذا ضم الطلب نسخة الكاتب، يُحوّل المبلغ كاملًا مع التوصيل قبل الشحن. الدفع عند الاستلام للطلبات العادية فقط. تبقى مبالغ الطلبات السابقة كما سُجلت.
 
 V10.1 — Fresh databases use schema.sql. Existing V10 databases require migrations/002-order-recipient.sql exactly once before the updated Worker. Both new fields are nullable for historical orders. Never run this migration during private review.
 
 
 ## V10.9 — سلة مختلطة (mixed cart)
 
-- One delivery form and a single cart tracking reference; each chosen edition is represented by one existing order row for independent payment, stock reservations and receipt tracking.
-- Collector payment: bank transfer before shipment. Classic payment: cash on delivery. Delivery costs 35 MAD per order, allocated to COD when present and otherwise to transfer.
+- One delivery form and a single cart tracking reference; each chosen edition is represented by one existing order row for per-edition stock reservations and receipt tracking.
+- Collector payment: bank transfer before shipment. Classic-only orders use COD. A collector copy makes the full order payable by transfer including 35 MAD shipping once.
 - Each copy can be a gift with optional dedication. Only admin can see the per-copy list; public tracking omits contact and dedication data. Browser storage keeps quantities only.
 - Group creation uses a transactional D1 batch, server-calculated prices, inventory guard triggers, and a cryptographically random client checkout key used for safe retries. No production order activation or banking data changes.
 - Before activating real grouped checkout, apply the idempotent **003-mixed-cart.sql** migration to the existing D1 database using an authorized account. Never reset the production database or rerun destructive schema changes. The new cart_ready catalog flag reports schema availability; legacy single-edition API, catalog and administration remain usable before migration, and public demo remains browser-only.
@@ -71,7 +71,7 @@ V10.1 — Fresh databases use schema.sql. Existing V10 databases require migrati
 
 ## V10.13 — إدارة المحتوى والتوصيل والإهداء
 
-- The public edition cards show only the edition price. The configured delivery fee is shown once in the checkout and allocated as before (cash on delivery if the order includes a classic copy, otherwise bank transfer).
+- The cards show single-copy delivered prices. Checkout charges delivery once per order.
 - The authenticated dashboard can edit edition prices, stock, delivery fee and public editorial content/contact/benefits; individual copy preparation is recorded privately. Text is validated server-side and rendered as text, not HTML. Default artwork and printed synopsis remain unchanged unless an administrator explicitly edits the synopsis text.
 - Existing production databases require additive, repeatable migrations `003-mixed-cart.sql` (if not already present) and `004-site-dashboard.sql`. Apply them in order in the authorized existing D1 database; never reset the database or rewrite historical orders. The new content and preparation features report unavailable until 004 is applied; public defaults and the previous administrative features remain compatible. The `cart_ready` flag still requires 003. Do not turn on sales until the seller verifies payment configuration and expressly approves activation.
 - Per-copy choices are «لي» / «هدية», with the optional name shown only for gifts. Browser Back closes the checkout and restores the original scroll position and focus; internal navigation remains separate. Checkout operates in demo until production is configured.
@@ -89,7 +89,12 @@ V10.1 — Fresh databases use schema.sql. Existing V10 databases require migrati
 
 ## V10.16 — مراجعة التحويل
 - التجربة العامة تستخدم بيانات وصورة اصطناعيتين فقط ولا تنشئ طلبًا. للاختبار المحلي استعمل قاعدة معزولة ووضع المعاينة وصورة اختبار فقط.
-- تؤخذ الرسوم مرة واحدة، مع الدفع عند التسليم إن وجدت نسخة عادية. يطابق الخادم المجموع ومبلغ التحويل وإعدادات البنك قبل الحفظ.
+- تؤخذ الرسوم مرة واحدة، مع التحويل الكامل إن وجدت نسخة الكاتب. يطابق الخادم المجموع ومبلغ التحويل وإعدادات البنك قبل الحفظ.
 - يرسل متصفح العميل الطلب المحتوي على نسخة الكاتب مع الصورة في طلب واحد إلى /api/cart-orders. تُحوّل الصورة إلى PNG بحد 1,000,000 بايت. تحفظ في payment_receipts ولا تتاح قراءتها إلا للإدارة. يعيد العميل الإرسال عبر رابط التتبع الخاص عند طلب صورة جديدة.
 - اعتماد التحويل يتطلب التحقق من الحساب البنكي يدويًا. الرفض يلغي طلب نسخة الكاتب، وطلب صورة جديدة يبقيه معلقًا. يحتفظ السجل بوقت القرار والمبلغ وإصدار الصورة، ولا يحفظ نسخًا من الصور المستبدلة.
 - قبل النشر، تحقق من نقطة استعادة قاعدة imad-laabas-orders ومن الجداول السابقة، ثم طبّق migrations/005-transfer-review.sql مرة واحدة وتحقق من transfer_reviews وrecord_transfer_review في sqlite_master. اختبر بيئة Worker معزولة قبل ترقية الفرع. أبقِ الطلبات معطّلة حتى اعتماد بيانات الحساب والحصول على موافقة صريحة.
+
+
+## V10.20 — أداء السلة كاملة
+
+لا يتطلب هذا الإصدار ترحيلًا. للطلبات المختلطة الجديدة فقط، يبدأ request_hash بالبادئة full: ويُسجّل مبلغ التحصيل الكامل في orders.total لنسخة الكاتب وصفر للعادية. يُحسب إجمالي كل سطر للعرض من الثمن المحفوظ والكمية والتوصيل المسجّل عليه. لا تجمع full_transfer المكرّر في سطري الإدارة. يعتمد قرار السلة الكامل على إثبات نسخة الكاتب ومطابقة المبلغ المستلم يدويًا. يتغيّر وضع السطرين في عملية واحدة. الطلبات السابقة بدون البادئة تحتفظ بطريقة دفعها الأصلية. لا تُرجع كود الإدارة القديم بعد إنشاء طلبات جديدة دون التأكد من توافقه مع هذه القاعدة.
