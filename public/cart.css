@@ -188,3 +188,42 @@ html:has(#cart-dialog[open]){overflow:hidden}
 .confirmation-ref{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;align-items:center;border-block:1px solid #123c3526;padding:12px 0;width:100%;font:14px Sans}
 .confirmation-ref bdi{font:600 13px monospace;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:no-preference){.confirmation-mark{animation:receipt-in .42s ease-out backwards}@keyframes receipt-in{from{opacity:0;transform:translateY(5px) scale(.9)}}}
+
+/* V10.27: only the essential delivery information; a clear, compact order form. */
+#cart-dialog[data-step="1"] .cart-layout{padding-block:8px 16px}
+#cart-dialog[data-step="1"] #cart-contact{
+ border:1px solid #cbdbce;border-radius:14px;background:#fffef7;padding:clamp(12px,3vw,18px);
+ box-shadow:0 4px 12px #123f3908;
+}
+.cart-contact-heading h4{font:700 22px/1.35 Naskh;color:#123f39;margin:0}
+.cart-contact-heading p{font-size:12px;line-height:1.55;color:#4b665b;margin:4px 0 12px}
+#cart-dialog[data-step="1"] .cart-fields{gap:12px;min-width:0}
+#cart-dialog[data-step="1"] .cart-fields label{
+ font-size:13px;line-height:1.55;font-weight:700;color:#244d43;
+}
+#cart-dialog[data-step="1"] .cart-fields label:first-child{grid-column:1/-1}
+#cart-dialog[data-step="1"] .cart-fields label:nth-child(3){grid-column:auto}
+#cart-dialog[data-step="1"] .cart-fields label>span{color:#875e20}
+#cart-dialog[data-step="1"] .cart-fields :is(input,textarea){
+ background:#f7f9f4;border-color:#afc3b6;border-radius:9px;min-height:46px;margin-top:4px;padding:10px 11px;line-height:1.5;
+}
+#cart-dialog[data-step="1"] .cart-fields textarea{min-height:70px}
+#cart-dialog[data-step="1"] .cart-fields :is(input,textarea):focus{border-color:#35685b;background:#fff;box-shadow:0 0 0 3px #31665717}
+#cart-dialog[data-step="1"] .cart-gifts-head{border:0;padding-top:0;margin:16px 0 5px}
+#cart-dialog[data-step="1"] .cart-gifts-head h3{font:700 21px/1.4 Naskh}
+#cart-dialog[data-step="1"] .cart-gifts-head .cart-intro{margin:3px 0 8px;font-size:12px;color:#43665b}
+#cart-dialog[data-step="1"] #cart-gifts{gap:9px}
+#cart-dialog[data-step="1"] .cart-gift-group{border:1px solid #cbd9d0;border-radius:12px;background:#f9fbf5;padding:4px 10px 9px}
+#cart-dialog[data-step="1"] .cart-gift-group legend{font-size:18px;padding-inline:5px}
+#cart-dialog[data-step="1"] .cart-gift-copy{gap:8px}
+#cart-dialog[data-step="1"] .copy-choice{border:1px solid #d0dcd3}
+@media(max-width:500px){
+ #cart-dialog[data-step="1"] .cart-fields{grid-template-columns:minmax(0,1fr);gap:10px}
+ #cart-dialog[data-step="1"] .cart-contact-heading h4{font-size:20px}
+ #cart-dialog[data-step="1"] #cart-contact{padding:12px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #cart-dialog[data-step="1"] .cart-fields :is(input,textarea){transition:border-color .2s,background-color .2s,box-shadow .2s}
+}
+#cart-dialog[data-step="1"] .cart-fields :is(input,textarea){font-weight:400}
+#cart-dialog[data-step="1"] .cart-fields input[type="tel"]{text-align:left;font-variant-numeric:tabular-nums}

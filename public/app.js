@@ -72,9 +72,9 @@ function stockFor(v){return cfg?.products?.[v]?.stock??null}
 // Public preview stays in the browser when the seller has not confirmed prices.
 // The production server still requires orders_enabled and complete payment settings.
 let currentStep=0,publicDemo=false,orderSubmitting=false;
-const orderForm=$('#order-form'),orderDialog=$('#order-dialog'),deliveryKeys=['name','phone','city','address','dedication','note'];
-const fieldLabels={dedication:'اسم الإهداء',name:'الاسم الكامل',phone:'رقم الهاتف',city:'المدينة',address:'عنوان التوصيل',note:'الملاحظة'};
-const sampleData={dedication:'',name:'اسم تجريبي',phone:'0600000000',city:'مدينة تجريبية',address:'عنوان تجريبي لا يستخدم للتوصيل',note:'ملاحظة تجريبية'};
+const orderForm=$('#order-form'),orderDialog=$('#order-dialog'),deliveryKeys=['name','phone','city','address','dedication'];
+const fieldLabels={dedication:'اسم الإهداء',name:'الاسم الكامل',phone:'رقم الهاتف',city:'المدينة',address:'عنوان التوصيل'};
+const sampleData={dedication:'',name:'اسم تجريبي',phone:'0600000000',city:'مدينة تجريبية',address:'عنوان تجريبي لا يستخدم للتوصيل'};
 function demoAvailable(){return Boolean(cfg&&!cfg.canOrder&&cfg.prices_provisional)}
 function editionReady(edition){return Boolean(cfg&&((cfg.canOrder&&cfg.cart_ready)||demoAvailable())&&priceFor(edition)>0&&stockFor(edition)!==0)}
 function renderConfig(){
@@ -128,7 +128,6 @@ function validationMessage(key){
  }
  if(key==='city'&&value.length<2)return 'يرجى إدخال المدينة.';
  if(key==='address'&&value.length<4)return 'يرجى إدخال عنوان توصيل واضح.';
- if(key==='note'&&value.length>500)return 'الملاحظة طويلة جدًا.';
  if(value.length>Number(orderForm.elements[key].maxLength)&&orderForm.elements[key].maxLength>0)return 'البيانات أطول من الحد المسموح.';
  return '';
 }
@@ -174,7 +173,6 @@ function updateReview(){
  $('#review-recipient').textContent=gift?'هدية لشخص آخر':'لنفسي';
  $('#review-dedication-row').hidden=!gift;
  for(const k of deliveryKeys){const node=$('#review-'+k);if(node)node.textContent=orderForm.elements[k].value.trim()||'—';}
- $('#review-note-row').hidden=!orderForm.elements.note.value.trim();
  recalc();
 }
 function setStep(step,focus=true){
@@ -196,7 +194,7 @@ function nextStep(){
 function openOrder(edition){
  if(!editionReady(edition)||orderSubmitting)return;
  publicDemo=demoAvailable();$('#order-body').hidden=false;$('#order-success').hidden=true;$('#order-success').replaceChildren();
- orderForm.reset();$('#sample-gift').textContent='تجربة اسم افتراضي للإهداء';$('#order-note').open=false;orderForm.elements.quantity.value=1;
+ orderForm.reset();$('#sample-gift').textContent='تجربة اسم افتراضي للإهداء';orderForm.elements.quantity.value=1;
  clearFieldSummary();
  deliveryKeys.forEach(key=>{const f=orderForm.elements[key];f.readOnly=publicDemo;f.value=publicDemo?sampleData[key]:'';f.removeAttribute('aria-invalid');const error=$('#'+key+'-error');if(error)error.textContent=''});
  syncRecipient();

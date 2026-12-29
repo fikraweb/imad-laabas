@@ -48,3 +48,11 @@ test('order confirmations omit customer lookup and distinguish receipt from sett
  assert.match(cart,/تم استلام طلبك وإثبات التحويل، سنراجعه قبل الشحن/);
  assert.doesNotMatch(cart,/result\.token/);
 });
+
+test('public checkout collects essential delivery data without optional notes',async()=>{
+ const [html,app,cart]=await Promise.all(['index.html','app.js','cart.js'].map(read));
+ assert.doesNotMatch(html,/name="note"|id="order-note"|id="review-note-row"/);
+ assert.doesNotMatch(app+cart,/form\.elements\.note|orderForm\.elements\.note|\$\('#order-note'\)|\$\('#review-note-row'\)/);
+ assert.match(cart,/const contactFields=\['name','phone','city','address'\]/);
+ for(const field of ['name','phone','city','address'])assert.match(html,new RegExp('name="'+field+'"[^>]*required'));
+});

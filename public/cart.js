@@ -5,8 +5,8 @@ const $$=s=>[...document.querySelectorAll(s)];
 const editions=['collector','classic'];
 const artwork={collector:'/assets/edition-signed.svg',classic:'/assets/edition-paper.svg'};
 
-const contactFields=['name','phone','city','address','note'];
-const demoData={name:'اسم تجريبي',phone:'0600000000',city:'مدينة تجريبية',address:'عنوان تجريبي لا يستخدم للتوصيل',note:''};
+const contactFields=['name','phone','city','address'];
+const demoData={name:'اسم تجريبي',phone:'0600000000',city:'مدينة تجريبية',address:'عنوان تجريبي لا يستخدم للتوصيل'};
 const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==null&&text!==undefined)node.textContent=text;if(cls)node.className=cls;return node};
 const button=(text,fn,cls='cart-secondary')=>{const b=el('button',text,cls);b.type='button';b.addEventListener('click',fn);return b};
 const newKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>x.toString(16).padStart(2,'0')).join('');
@@ -120,7 +120,7 @@ export function installCart({copyNames,api,notify,money,renderBank,makeCopyButto
  }
  function validateDelivery(){
   let first=null;
-  for(const k of contactFields){const f=form.elements[k],value=f.value.trim(),min=Number(f.minLength||0);let error='';if(k!=='note'&&value.length<Math.max(1,min))error='يرجى إدخال المعلومات المطلوبة.';if(k==='phone'&&!/^\+?\d{8,15}$/.test(normalizedPhone(value)))error='يرجى إدخال رقم هاتف صالح.';if(value.length>Number(f.maxLength))error='البيانات أطول من الحد المسموح.';f.setCustomValidity(error);if(error&&!first)first=f}
+  for(const k of contactFields){const f=form.elements[k],value=f.value.trim(),min=Number(f.minLength||0);let error='';if(value.length<Math.max(1,min))error='يرجى إدخال المعلومات المطلوبة.';if(k==='phone'&&!/^\+?\d{8,15}$/.test(normalizedPhone(value)))error='يرجى إدخال رقم هاتف صالح.';if(value.length>Number(f.maxLength))error='البيانات أطول من الحد المسموح.';f.setCustomValidity(error);if(error&&!first)first=f}
   for(const k of editions)for(let n=0;n<quantities[k];n++){
    const c=copies[k][n],f=$('#copy-name-'+k+'-'+n);if(c.recipient==='gift'&&f){const error=c.dedication.length>80||/[<>\p{Cc}\p{Cf}]/u.test(c.dedication)?'أدخل اسمًا صالحًا للإهداء.':'';f.setCustomValidity(error);if(error&&!first)first=f}
   }
@@ -249,7 +249,7 @@ export function installCart({copyNames,api,notify,money,renderBank,makeCopyButto
  }
  function review(){
   const container=$('#cart-review');container.replaceChildren();
-  const delivery=el('div',null,'cart-review-box');delivery.append(el('h4','التوصيل إلى'),el('p',form.elements.name.value+' · '+form.elements.phone.value),el('p',form.elements.address.value+'، '+form.elements.city.value));if(form.elements.note.value)delivery.append(el('p',form.elements.note.value));
+  const delivery=el('div',null,'cart-review-box');delivery.append(el('h4','التوصيل إلى'),el('p',form.elements.name.value+' · '+form.elements.phone.value),el('p',form.elements.address.value+'، '+form.elements.city.value));
   if(!publicDemo)delivery.append(button('تعديل بيانات التوصيل',()=>setStep(1),'cart-secondary'));
   container.append(delivery);
   for(const k of editions){if(!quantities[k])continue;const section=el('div',null,'cart-review-box');section.append(el('h4',copyNames[k]+' × '+quantities[k]),el('strong',money(price(k)*quantities[k])));copies[k].forEach((c,i)=>section.append(el('p','النسخة '+(i+1)+': '+(c.recipient==='gift'?'هدية'+(c.dedication.trim()?' · '+c.dedication.trim():''):'لنفسي'))));container.append(section)}

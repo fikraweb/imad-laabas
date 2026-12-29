@@ -1,1 +1,1 @@
-V10.26 - Original edition styling restored, compact on desktop
+V10.27 - Essential delivery form, without optional order notes

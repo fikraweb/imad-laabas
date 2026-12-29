@@ -158,12 +158,11 @@
         </section>
         <section data-cart-step="1" hidden aria-labelledby="cart-step-1">
           <h3 id="cart-step-1" tabindex="-1">بيانات التوصيل</h3>
-          <details id="cart-contact" open><summary>بيانات التوصيل التجريبية</summary><div class="cart-fields">
+          <details id="cart-contact" open><summary>بيانات التوصيل التجريبية</summary><div class="cart-contact-heading"><h4>بيانات التوصيل</h4><p>أدخل المعلومات اللازمة لتوصيل روايتك.</p></div><div class="cart-fields">
             <label>الاسم الكامل <span aria-hidden="true">*</span><input name="name" autocomplete="name" required minlength="2" maxlength="100"></label>
-            <label>رقم الهاتف <span aria-hidden="true">*</span><input name="phone" type="tel" autocomplete="tel" dir="ltr" required minlength="8" maxlength="20"></label>
+            <label>رقم الهاتف <span aria-hidden="true">*</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" required minlength="8" maxlength="20"></label>
             <label>المدينة <span aria-hidden="true">*</span><input name="city" autocomplete="address-level2" required minlength="2" maxlength="100"></label>
             <label class="cart-wide">عنوان التوصيل <span aria-hidden="true">*</span><textarea name="address" autocomplete="street-address" required minlength="4" maxlength="500" rows="2"></textarea></label>
-            <label class="cart-wide">ملاحظة للتوصيل (اختياري)<textarea name="note" maxlength="500" rows="2"></textarea></label>
           </div></details>
           <div class="cart-gifts-head"><h3>لمن هذه النسخ؟</h3><p class="cart-intro">الإهداء بخط الكاتب متاح في نسخة الكاتب فقط.</p></div>
           <div id="cart-gifts"></div>
@@ -245,7 +244,6 @@
               </label>
               <button type="button" id="sample-gift" hidden>تجربة اسم افتراضي للإهداء</button>
             </div>
-            <details id="order-note" class="order-note"><summary>إضافة ملاحظة للطلب (اختياري)</summary><label for="order-message"><span class="sr-only">ملاحظة للطلب</span><textarea id="order-message" name="note" maxlength="500" rows="2"></textarea></label></details>
           </div>
         </section>
         <section class="checkout-pane" data-checkout-step="2" hidden aria-labelledby="checkout-step-3">
@@ -253,7 +251,7 @@
           <p class="checkout-intro">راجع المعلومات قبل تأكيد الطلب.</p>
           <div class="review-details">
             <div class="review-heading"><strong>معلومات التوصيل</strong><button type="button" class="checkout-text-button" data-edit-step="1">تعديل</button></div>
-            <dl><div><dt>الاسم</dt><dd id="review-name">—</dd></div><div><dt>الهاتف</dt><dd id="review-phone" dir="ltr">—</dd></div><div><dt>المدينة</dt><dd id="review-city">—</dd></div><div><dt>العنوان</dt><dd id="review-address">—</dd></div><div><dt>النسخة</dt><dd id="review-recipient"></dd></div><div id="review-dedication-row" hidden><dt>اسم الإهداء</dt><dd id="review-dedication"></dd></div><div id="review-note-row" hidden><dt>ملاحظة</dt><dd id="review-note">—</dd></div></dl>
+            <dl><div><dt>الاسم</dt><dd id="review-name">—</dd></div><div><dt>الهاتف</dt><dd id="review-phone" dir="ltr">—</dd></div><div><dt>المدينة</dt><dd id="review-city">—</dd></div><div><dt>العنوان</dt><dd id="review-address">—</dd></div><div><dt>النسخة</dt><dd id="review-recipient"></dd></div><div id="review-dedication-row" hidden><dt>اسم الإهداء</dt><dd id="review-dedication"></dd></div></dl>
           </div>
           <div class="review-payment"><strong>طريقة الدفع</strong><p id="payment-note" class="subnote"></p></div>
         </section>
