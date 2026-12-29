@@ -53,6 +53,33 @@ test('public checkout collects essential delivery data without optional notes',a
  const [html,app,cart]=await Promise.all(['index.html','app.js','cart.js'].map(read));
  assert.doesNotMatch(html,/name="note"|id="order-note"|id="review-note-row"/);
  assert.doesNotMatch(app+cart,/form\.elements\.note|orderForm\.elements\.note|\$\('#order-note'\)|\$\('#review-note-row'\)/);
- assert.match(cart,/const contactFields=\['name','phone','city','address'\]/);
+ assert.match(cart,/const contactFields=\['name','phone','city','email','address'\]/);
  for(const field of ['name','phone','city','address'])assert.match(html,new RegExp('name="'+field+'"[^>]*required'));
+});
+
+test('proof source ceiling, unreadable files and active formats',async()=>{
+ const {prepareProof,MAX_SOURCE_BYTES}=await import('../public/proof.js');
+ assert.equal(MAX_SOURCE_BYTES,10485760);
+ await assert.rejects(prepareProof({size:10485761}),/10/);
+ await assert.rejects(prepareProof({size:10485760,slice(){throw Error('private path')}}),/تعذر قراءة الصورة/);
+ for(const type of ['image/svg+xml','text/html','image/jpeg']){
+  await assert.rejects(prepareProof(new Blob(['<svg/>'],{type})),/تعذر قراءة الصورة/);
+ }
+});
+test('author contact, seven volumes and unvocalized synopsis',async()=>{
+ const html=await read('index.html');
+ assert.equal(html.match(/التوصيل إلى عنوانك/g).length,2);
+ assert.equal(html.match(/href="mailto:/g).length,1);
+ assert.match(html,/href="https:\/\/www.instagram.com\/imadlaabas\/"/);
+ const shelf=html.split('<ol class="volumes"')[1].split('</ol>')[0];
+ assert.equal(shelf.match(/<li>/g).length,7);
+ assert.equal(shelf.match(/<img/g).length,1);
+ assert.doesNotMatch(shelf,/<a |<button/);
+ assert.doesNotMatch(html.split('class="synopsis-text">')[1].split('</div>')[0],/[\u064b-\u0652\u0670]/);
+});
+
+test('single contact group follows the footer help link',async()=>{
+ const html=await read('index.html');
+ assert.equal(html.match(/id="contact"/g).length,1);
+ assert.match(html.split('<footer')[1],/<a href="#contact">تواصل مع الكاتب<\/a>\s*<div class="contact" id="contact"/);
 });

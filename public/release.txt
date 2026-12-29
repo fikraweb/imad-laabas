@@ -1,1 +1,1 @@
-V10.27 - Essential delivery form, without optional order notes
+V10.30 - Configurable transactional mail

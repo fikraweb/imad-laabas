@@ -1,4 +1,4 @@
-// The published markup remains the fallback, including the printed synopsis.
+// The published markup remains the fallback, including the synopsis text.
 export const fields={
  author:['اسم الكاتب','.author-copy h3',50],
  bio:['نبذة الكاتب','.author-copy p',950,'p'],
@@ -9,8 +9,8 @@ export const fields={
  collectorBenefits:['مزايا نسخة الكاتب','.collector .edition-benefits li',650,'li'],
  classic:['عنوان النسخة العادية','#classic-title',32],
  classicBenefits:['مزايا النسخة العادية','.classic .edition-benefits li',480,'li'],
- email:['البريد الإلكتروني','footer a[href^="mailto:"]',120,'email'],
- instagram:['رابط حساب إنستغرام','footer a[href^="https://www.instagram.com"]',240,'url']
+ email:['البريد الإلكتروني','#contact a[href^="mailto:"]',120,'email'],
+ instagram:['رابط حساب إنستغرام','#contact a[href^="https://www.instagram.com"]',240,'url']
 }
 export function defaults(doc){
  const data={}
@@ -24,7 +24,10 @@ const original=location.pathname==='/'||location.pathname==='/index.html'?defaul
 export function applyContent(content,names){
  if(!original)return
  for(const [key,[,selector,,type]] of Object.entries(fields)){
-  const value=content[key]??original[key],nodes=[...document.querySelectorAll(selector)]
+  let value=content[key]??original[key]
+  if(key==='synopsis')value=value.replace(/[\u064b-\u0652\u0670]/g,'')
+  if(key==='collectorBenefits'&&!value.split('\n').some(line=>line.trim()==='التوصيل إلى عنوانك'))value+='\nالتوصيل إلى عنوانك'
+  const nodes=[...document.querySelectorAll(selector)]
   if(key==='classic'||key==='collector')names[key]=value
   if(type==='email'||type==='url'){
    for(const link of nodes)link.href=type==='email'?'mailto:'+value:value

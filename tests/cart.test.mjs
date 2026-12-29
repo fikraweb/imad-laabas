@@ -14,12 +14,12 @@ function setup(preview=true){
   if(path==='/api/cart-orders'&&data?.items)data=withProof(data);
   const headers={'content-type':'application/json',origin};if(cookie)headers.cookie=cookie;
   if(data instanceof FormData)delete headers['content-type'];
-  const r=await worker.fetch(new Request('http://test.local'+path,{method,headers,body:data===undefined?undefined:data instanceof FormData?data:JSON.stringify(data)}),env);
+  const r=await worker.fetch(new Request('http://test.local'+path,{method,headers,body:data===undefined?undefined:data instanceof FormData?data:JSON.stringify(data)}),env,env.testContext);
   return {status:r.status,data:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0]}
  }
- return {db,req};
+ return {db,req,env};
 }
-const person={name:'قارئ تجريبي',phone:'0600000000',city:'فاس',address:'عنوان تجريبي فقط',note:''};
+const person={name:'قارئ تجريبي',email:'delivered+imadorder@resend.dev',phone:'0600000000',city:'فاس',address:'عنوان تجريبي فقط',note:''};
 const self={recipient:'self',dedication:''},gift={recipient:'gift',dedication:'اسم للتجربة'};
 const mixed=(key='a'.repeat(48))=>({...person,checkout_key:key,expected_total:76000,items:[{edition:'classic',quantity:2,copies:[self,gift]},{edition:'collector',quantity:3,copies:[gift,self,{recipient:'gift',dedication:''}]}]});
 async function login(req){const a=await req('/api/admin/login','POST',{password:'test-only-password-123'});assert.equal(a.status,200);return a.cookie}
@@ -324,4 +324,273 @@ test('a private checkout key cannot read updated fulfillment or attach a new rec
  assert.equal((await req('/api/admin/receipt','POST',f)).status,401);
  assert.equal((await req('/api/admin/receipt','POST',f,cookie,'https://other.invalid')).status,403);
  assert.equal((await req('/api/admin/orders','GET',undefined,cookie)).data.orders[0].status,'shipped');
+});
+
+import {drain,dispatch,confirmation} from '../src/mail.mjs';
+import {mailbox} from '../public/mailbox.js';
+const mailOptions={ORDER_EMAIL_PROVIDER:'resend',ORDER_EMAIL_ENABLED:'true',ORDER_EMAIL_FROM:'confirm@example.test',ORDER_EMAIL_VERIFIED_DOMAIN:'example.test',RESEND_API_KEY:'re_'+'mock'.repeat(5)};
+async function storeForEmail(preview=false,configured=true){
+ const {db,req,env}=setup(preview),cookie=await login(req);
+ if(configured)Object.assign(env,mailOptions);
+ if(!preview)assert.equal((await req('/api/admin/settings','POST',privateDoc,cookie)).status,200);
+ const notices=()=>db.prepare('SELECT * FROM order_notifications').all();
+ const create=async(data)=>{
+  if(data.items.some(i=>i.edition==='collector')&&!preview){
+   const quote=await req('/api/transfer-info','POST',data);
+   assert.equal(quote.status,200);
+   data={...data,bank_snapshot:quote.data.snapshot};
+  }
+  return req('/api/cart-orders','POST',data);
+ };
+ return {db,req,env,cookie,notices,create};
+}
+const codCart=()=>({...mixed(),expected_transfer:0,expected_total:20500,items:[mixed().items[0]]});
+test('mailboxes: bounded single recipient, no header injection, no invalid order',async()=>{
+ for(const email of [null,'','A@localhost','a,b@example.test','a@b.test\r\nBcc:x@y.test','a..b@example.org','a'.repeat(65)+'@x.test','Name <x@y.test>'])assert.equal(mailbox(email),null);
+ assert.equal(mailbox(' Reader+tag@EXAMPLE.TEST '),'Reader+tag@example.test');
+ const {create,notices}=await storeForEmail();
+ assert.equal((await create({...codCart(),email:'bad'})).status,400);
+ assert.equal(notices().length,0);
+});
+test('COD: atomic queue, one buyer, private admin read, exact replay and concurrent claims',async()=>{
+ const {env,db,req,create,cookie,notices}=await storeForEmail();
+ const sql=readFileSync(new URL('../migrations/007-order-notifications.sql',import.meta.url),'utf8');
+ db.exec(sql+sql);
+ const data=codCart(),first=await create(data);
+ assert.equal(first.status,201);assert.ok(!JSON.stringify(first.data).includes(data.email));
+ assert.equal((await create(data)).data.id,first.data.id);
+ assert.equal((await create({...data,email:'other@example.test'})).status,409);
+ assert.equal(notices().length,1);assert.equal(notices()[0].state,'queued');
+ assert.equal((await req('/api/admin/orders')).status,401);
+ assert.equal((await req('/api/admin/orders','GET',undefined,cookie)).data.orders[0].email,data.email);
+ let calls=0;
+ const send=async(_,row)=>{calls++;const msg=confirmation(row.reference,JSON.parse(row.snapshot));assert.match(msg.text,/205/);assert.match(msg.text,/عند الاستلام/);assert.doesNotMatch(msg.html,/عنوان تجريبي|0600000000/);return 'accepted'};
+ await Promise.all([dispatch(env,first.data.id,send),drain(env,send)]);
+ await drain(env,send);
+ assert.equal(calls,1);assert.equal(notices()[0].state,'accepted');
+});
+for(const mixedOrder of [true,false])test('bank approval is the only release event: '+(mixedOrder?'mixed':'collector'),async()=>{
+ const {req,env,cookie,create,notices}=await storeForEmail();
+ const data={...mixed(),expected_transfer:76000};
+ if(!mixedOrder){data.items=[data.items[1]];data.expected_total=data.expected_transfer=59000}
+ const first=await create(data);assert.equal(first.status,201);
+ const id=first.data.orders.find(i=>i.edition==='collector').id;
+ let sent=0;const send=async()=>{sent++;return 'accepted'};
+ assert.equal(notices()[0].state,'waiting');await drain(env,send);
+ assert.equal((await decision(req,cookie,id,'awaiting_transfer')).status,200);
+ const form=new FormData();form.set('id',id);form.set('receipt',new Blob([png],{type:'image/png'}),'proof.png');
+ form.set('expected_transfer',String(data.expected_total));
+ assert.equal((await req('/api/admin/receipt','POST',form,cookie)).status,200);
+ const stale={id,status:'confirmed',receipt_version:'old',verified_amount:data.expected_total};
+ assert.ok((await req('/api/admin/status','POST',stale,cookie)).status>=400);
+ await drain(env,send);assert.equal(sent,0);
+ assert.equal((await decision(req,cookie,id,'confirmed')).status,200);
+ assert.ok((await decision(req,cookie,id,'confirmed')).status>=400);
+ assert.equal(notices().length,1);const row=notices()[0];assert.equal(row.state,'queued');
+ const msg=confirmation(row.reference,JSON.parse(row.snapshot));
+ assert.match(msg.text,/تم التحقق/);assert.ok(msg.text.includes(String(data.expected_total/100)));
+ assert.equal(msg.text.includes('النسخة العادية'),mixedOrder);
+ assert.equal(msg.text.split('35 د.م.').length,2);
+ await drain(env,send);await drain(env,send);assert.equal(sent,1);
+});
+test('cancelled and historical bank orders never create a sendable notification',async()=>{
+ const {env,create,req,db,cookie}=await storeForEmail();
+ for(const k of ['a','b']){
+  const o=await create({...mixed(k.repeat(48)),expected_transfer:76000});
+  if(k==='b')db.prepare('DELETE FROM order_notifications WHERE reference=?').run(o.data.id);
+  const id=o.data.orders.find(i=>i.edition==='collector').id;
+  assert.equal((await decision(req,cookie,id,k==='b'?'confirmed':'cancelled')).status,200);
+ }
+ let n=0;await drain(env,async()=>{n++});assert.equal(n,0);
+});
+test('no preview or unconfigured send; provider outage, retry and exhaustion',async()=>{
+ for(const [preview,config] of [[true,true],[false,false],[false,true]]){
+  const {env,notices,create}=await storeForEmail(preview,config);
+  const order=await create(codCart());assert.equal(order.status,201);
+  let n=0;const send=async()=>{n++;throw Error('offline')};
+  for(let i=0;i<6;i++)await drain(env,send,notices()[0].due);
+  assert.equal(n,preview||!config?0:4);
+  assert.equal(notices()[0].state,preview?'preview':config?'failed':'unconfigured');
+ }
+ const {env,create,notices}=await storeForEmail();await create(codCart());
+ await drain(env,async()=> 'retry');const r=notices()[0];assert.equal(r.state,'queued');
+ await drain(env,async()=> 'accepted',r.due);assert.equal(notices()[0].state,'accepted');
+ assert.ok(confirmation('<ref>',JSON.parse(r.snapshot)).html.includes('&lt;ref&gt;'));
+});
+test('worker waitUntil sends COD on commit and mixed only after approval via intercepted HTTPS',async t=>{
+ const {env,db,req,create,cookie,notices}=await storeForEmail();
+ const jobs=[],calls=[];
+ env.testContext={waitUntil:p=>jobs.push(p)};
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+  calls.push({url,key:options.headers['Idempotency-Key'],payload:JSON.parse(options.body)});
+  return Response.json({id:'fixture-only'});
+ });
+ const flush=()=>Promise.all(jobs.splice(0));
+ const cod=await create(codCart());await flush();
+ assert.equal(cod.status,201);assert.equal(calls.length,1);
+ await create(codCart());await flush();assert.equal(calls.length,1);
+ const data={...mixed('b'.repeat(48)),expected_transfer:76000};
+ const order=await create(data);await flush();assert.equal(calls.length,1);
+ const id=order.data.orders.find(x=>x.edition==='collector').id;
+ const version=db.prepare('SELECT updated_at v FROM payment_receipts WHERE order_id=?').get(id).v;
+ const approve=()=>req('/api/admin/status','POST',{id,status:'confirmed',verified_amount:76000,receipt_version:version},cookie);
+ const race=await Promise.all([approve(),approve()]);await flush();
+ assert.equal(race.filter(r=>r.status===200).length,1);
+ assert.equal(calls.length,2);
+ for(const {url,key,payload} of calls){
+  assert.equal(url,'https://api.resend.com/emails');
+  assert.equal(payload.from,mailOptions.ORDER_EMAIL_FROM);
+  assert.equal(payload.reply_to,'imad.laa.02@gmail.com');
+  assert.deepEqual(payload.to,[person.email]);
+  assert.ok(payload.text&&payload.html&&key);
+  assert.doesNotMatch(payload.text+payload.html,/رقم الحساب|إثبات|عنوان تجريبي|0600000000|<img|<a /);
+ }
+ assert.match(calls[1].payload.text,/760/);
+ assert.ok(notices().every(row=>row.state==='accepted'));
+});
+test('legacy COD replay has one reference and one notification',async()=>{
+ const {req,notices}=await storeForEmail();
+ const data={...person,edition:'classic',quantity:1,checkout_key:'d'.repeat(48)};
+ const first=await req('/api/orders','POST',data);
+ const again=await req('/api/orders','POST',data);
+ assert.equal(first.status,201);assert.equal(again.data.id,first.data.id);
+ assert.equal(notices().length,1);
+});
+
+test('production sender must match explicitly verified domain and all gates; no fallback sends',async t=>{
+ const fetchMock=t.mock.method(globalThis,'fetch',async()=>{throw Error('no network')});
+ for(const change of [
+  {RESEND_API_KEY:undefined},{RESEND_API_KEY:' '},{RESEND_API_KEY:'bad'},
+  {ORDER_EMAIL_ENABLED:undefined},{PREVIEW_MODE:undefined},{PREVIEW_MODE:'true'},
+  {ORDER_EMAIL_FROM:undefined},{ORDER_EMAIL_VERIFIED_DOMAIN:undefined},{ORDER_EMAIL_VERIFIED_DOMAIN:'different.test'},
+  {ORDER_EMAIL_FROM:'sender@example.test\r\nBcc: hidden@example.test'},
+  ...['gmail.com','resend.dev','workers.dev','sub.workers.dev','googlemail.com'].map(d=>({
+    ORDER_EMAIL_FROM:d==='resend.dev'?'onboarding@resend.dev':'from@'+d,ORDER_EMAIL_VERIFIED_DOMAIN:d}))
+ ]){
+  const {env,notices,create}=await storeForEmail();
+  Object.assign(env,change);
+  const result=await create(codCart());
+  if(change.PREVIEW_MODE==='true')continue; // demo settings are deliberately isolated
+  assert.equal(result.status,201);
+  assert.ok(['preview','unconfigured'].includes(notices()[0].state));
+  await drain(env);
+  assert.equal(notices()[0].attempts,0);
+ }
+ assert.equal(fetchMock.mock.callCount(),0);
+});
+
+test('Resend must acknowledge a provider ID, never a bare HTTP success',async t=>{
+ const {env,create,notices}=await storeForEmail();
+ t.mock.method(globalThis,'fetch',async()=>Response.json({id:' '}));
+ await create(codCart());await drain(env);
+ assert.equal(notices()[0].state,'failed');
+ assert.equal(notices()[0].accepted,null);
+});
+
+import {stagingPayload} from './resend-fixture.mjs';
+test('offline staging can only produce two synthetic Resend sink payloads',()=>{
+ for(const kind of ['cod','verified']){
+  const payload=stagingPayload(kind);
+  assert.deepEqual(payload.to,['delivered+imad'+kind+'@resend.dev']);
+  assert.equal(payload.reply_to,'imad.laa.02@gmail.com');
+  assert.equal(payload.from,'onboarding@resend.dev');
+  assert.ok(payload.text.includes(kind==='cod'?'120':'305'));
+  assert.match(payload.text,/TEST-IMAD-/);
+ }
+ assert.throws(()=>stagingPayload('other'));
+});
+
+const gmailSettings={
+ ORDER_EMAIL_ENABLED:'true',ORDER_EMAIL_PROVIDER:'gmail',ORDER_EMAIL_FROM:'synthetic.orders@gmail.com',
+ GMAIL_CLIENT_ID:'fixture.apps.googleusercontent.com',GMAIL_CLIENT_SECRET:'fixture',GMAIL_REFRESH_TOKEN:'fixture'
+};
+const sendScope='https://www.googleapis.com/auth/gmail.send';
+function interceptGoogle(t){
+ const log={tokens:[],sends:[],mode:'ok'};
+ t.mock.method(globalThis,'fetch',async(url,init)=>{
+  if(url==='https://oauth2.googleapis.com/token'){
+   log.tokens.push(Object.fromEntries(init.body));
+   if(log.mode==='offline')throw new Error('no token response');
+   if(log.mode==='invalid')return Response.json({error:'invalid_grant'},{status:400});
+   return Response.json({access_token:'fake',token_type:'Bearer',scope:log.mode==='extra'?sendScope+' other':sendScope});
+  }
+  if(url!=='https://gmail.googleapis.com/gmail/v1/users/me/messages/send')throw Error('unexpected URL');
+  log.sends.push(Buffer.from(JSON.parse(init.body).raw,'base64url').toString());
+  if(log.mode==='timeout')throw Error('response lost');
+  if(log.mode==='malformed')return Response.json({});
+  if(typeof log.mode==='number')return new Response(null,{status:log.mode});
+  return Response.json({id:'mock-accepted'});
+ });
+ return log;
+}
+test('Gmail COD and verified bank mail only: immediate, scoped and private MIME',async t=>{
+ const log=interceptGoogle(t),{env,req,cookie,notices,create}=await storeForEmail();
+ Object.assign(env,gmailSettings);
+ const jobs=[];env.testContext={waitUntil:p=>jobs.push(p)};
+ const flush=()=>Promise.all(jobs.splice(0));
+ assert.equal((await req('/api/catalog')).data.email_required,true);
+ const cod=await create(codCart());await flush();
+ assert.equal(cod.status,201);assert.equal(log.sends.length,1);
+ await create(codCart());await flush();assert.equal(log.sends.length,1);
+ const mixedOrder=await create({...mixed('b'.repeat(48)),expected_transfer:76000});
+ await flush();assert.equal(log.tokens.length,1);
+ const id=mixedOrder.data.orders.find(o=>o.edition==='collector').id;
+ assert.equal((await decision(req,cookie,id,'confirmed')).status,200);await flush();
+ await decision(req,cookie,id,'confirmed');await flush();await drain(env);
+ assert.equal(log.sends.length,2);assert.equal(log.tokens.length,2);
+ assert.deepEqual(Object.keys(log.tokens[0]).sort(),['client_id','client_secret','grant_type','refresh_token']);
+ assert.equal(log.tokens[0].grant_type,'refresh_token');
+ for(const [i,m] of log.sends.entries()){
+  assert.ok(m.startsWith('From: '+gmailSettings.ORDER_EMAIL_FROM+'\r\nTo: '+person.email+'\r\nReply-To: imad.laa.02@gmail.com\r\n'));
+  assert.match(m,/multipart\/alternative/);
+  const parts=[...m.matchAll(/Encoding: base64\r\n\r\n([\s\S]+?)\r\n--/g)].map(x=>Buffer.from(x[1],'base64').toString());
+  assert.equal(parts.length,2);
+  for(const body of parts){
+   assert.ok(body.includes(i?'760':'205'));assert.ok(body.includes(i?'تم التحقق':'تم تأكيد'));
+   assert.doesNotMatch(body,/0600000000|عنوان تجريبي|إثبات|<img|RIB|QR/);
+  }
+ }
+ assert.ok(notices().every(row=>row.state==='accepted'));
+});
+test('Gmail uncertain responses and expired sending leases are never retried',async t=>{
+ const log=interceptGoogle(t);
+ for(const mode of ['timeout','malformed',503,'crash']){
+  const {env,db,create,notices}=await storeForEmail();
+  Object.assign(env,gmailSettings);log.mode=mode;
+  await create(codCart());const initial=log.sends.length;
+  if(mode==='crash')db.exec("UPDATE order_notifications SET state='sending',attempts=1");
+  await drain(env);await drain(env,undefined,Date.now()+3600000);
+  assert.equal(log.sends.length,initial+(mode==='crash'?0:1));
+  assert.equal(notices()[0].state,'failed');
+  Object.assign(env,mailOptions);await drain(env);
+  assert.equal(notices()[0].attempts,1);
+ }
+});
+test('Gmail token errors, rejected sends and provider isolation',async t=>{
+ const log=interceptGoogle(t);
+ for(const mode of ['offline','extra','invalid',429,401]){
+  const {env,create,notices}=await storeForEmail();
+  Object.assign(env,gmailSettings);log.mode=mode;
+  const base=log.sends.length;await create(codCart());
+  Object.assign(env,mailOptions);await drain(env);assert.equal(notices()[0].attempts,0);
+  Object.assign(env,gmailSettings);await drain(env);
+  assert.equal(log.sends.length,base+(typeof mode==='number'?1:0));
+  const retry=mode==='offline'||typeof mode==='number';
+  assert.equal(notices()[0].state,retry?'queued':'failed');
+  log.mode='ok';await drain(env,undefined,notices()[0].due);
+  assert.equal(notices()[0].state,retry?'accepted':'failed');
+ }
+});
+test('mail off or missing dedicated configuration: ignore addresses and accept checkout without email',async t=>{
+ const log=interceptGoogle(t);
+ for(const change of [{ORDER_EMAIL_ENABLED:'false'},{GMAIL_REFRESH_TOKEN:''},{ORDER_EMAIL_FROM:'imad.laa.02@gmail.com'},{GMAIL_CLIENT_SECRET:''},{ORDER_EMAIL_PROVIDER:undefined}]){
+  const {env,req,create,notices,cookie}=await storeForEmail();
+  Object.assign(env,gmailSettings,change);
+  assert.equal((await req('/api/catalog')).data.email_required,false);
+  assert.equal((await create({...codCart(),email:undefined})).status,201);
+  assert.equal((await create({...codCart(),checkout_key:'b'.repeat(48)})).status,201);
+  await drain(env);assert.equal(log.tokens.length,0);
+  assert.ok(notices().every(n=>n.email==='no-mail'));
+  assert.ok((await req('/api/admin/orders','GET',undefined,cookie)).data.orders.every(o=>!o.email));
+ }
 });

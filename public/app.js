@@ -1,3 +1,4 @@
+import {mailbox} from './mailbox.js';
 
 import {applyContent} from './editorial.js';
 import {installCart} from './cart.js';
@@ -72,12 +73,14 @@ function stockFor(v){return cfg?.products?.[v]?.stock??null}
 // Public preview stays in the browser when the seller has not confirmed prices.
 // The production server still requires orders_enabled and complete payment settings.
 let currentStep=0,publicDemo=false,orderSubmitting=false;
-const orderForm=$('#order-form'),orderDialog=$('#order-dialog'),deliveryKeys=['name','phone','city','address','dedication'];
-const fieldLabels={dedication:'اسم الإهداء',name:'الاسم الكامل',phone:'رقم الهاتف',city:'المدينة',address:'عنوان التوصيل'};
-const sampleData={dedication:'',name:'اسم تجريبي',phone:'0600000000',city:'مدينة تجريبية',address:'عنوان تجريبي لا يستخدم للتوصيل'};
+const orderForm=$('#order-form'),orderDialog=$('#order-dialog'),deliveryKeys=['name','phone','city','email','address','dedication'];
+const fieldLabels={email:'البريد الإلكتروني',dedication:'اسم الإهداء',name:'الاسم الكامل',phone:'رقم الهاتف',city:'المدينة',address:'عنوان التوصيل'};
+const sampleData={dedication:'',name:'اسم تجريبي',email:'reader@example.test',phone:'0600000000',city:'مدينة تجريبية',address:'عنوان تجريبي لا يستخدم للتوصيل'};
 function demoAvailable(){return Boolean(cfg&&!cfg.canOrder&&cfg.prices_provisional)}
 function editionReady(edition){return Boolean(cfg&&((cfg.canOrder&&cfg.cart_ready)||demoAvailable())&&priceFor(edition)>0&&stockFor(edition)!==0)}
 function renderConfig(){
+ const mail=orderForm.elements.email,collect=cfg?.email_required===true&&cfg.canOrder;
+ mail.disabled=!collect;mail.required=!!collect;mail.closest('label').hidden=!collect;
  applyContent(cfg.content||{},names);
  const preview=$('#preview-note'),isDemo=demoAvailable();preview.hidden=!(cfg.preview||isDemo);
  preview.textContent=cfg.preview?'معاينة محلية؛ الطلبات هنا تجريبية ومنفصلة عن البيع الحقيقي.':'الطلب متاح للتجربة فقط. لا تُحفظ بيانات ولا تُحصّل مبالغ.';
@@ -118,10 +121,12 @@ function setOrderEdition(edition){
  setDialogError('#order-error');recalc();updateDedicationHint();
 }
 function validationMessage(key){
+ if(orderForm.elements[key].disabled)return '';
  if(key==='dedication'&&orderForm.elements.dedication.disabled)return '';
  const value=orderForm.elements[key].value.trim();
  if(key==='dedication'&&/[<>\p{Cc}\p{Cf}]/u.test(value))return 'أدخل اسمًا صالحًا للإهداء.';
  if(key==='name'&&value.length<2)return 'يرجى إدخال الاسم الكامل.';
+ if(key==='email'&&!mailbox(value))return 'أدخل بريدًا إلكترونيًا صالحًا.';
  if(key==='phone'){
   const phone=value.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)-(c.charCodeAt(0)>=0x6f0?0x6f0:0x660))).replace(/[\s()-]/g,'');
   if(!/^\+?\d{8,15}$/.test(phone))return 'يرجى إدخال رقم هاتف صالح.';
@@ -194,7 +199,7 @@ function nextStep(){
 function openOrder(edition){
  if(!editionReady(edition)||orderSubmitting)return;
  publicDemo=demoAvailable();$('#order-body').hidden=false;$('#order-success').hidden=true;$('#order-success').replaceChildren();
- orderForm.reset();$('#sample-gift').textContent='تجربة اسم افتراضي للإهداء';orderForm.elements.quantity.value=1;
+ orderForm.reset();orderForm.dataset.key=crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','').slice(0,16);$('#sample-gift').textContent='تجربة اسم افتراضي للإهداء';orderForm.elements.quantity.value=1;
  clearFieldSummary();
  deliveryKeys.forEach(key=>{const f=orderForm.elements[key];f.readOnly=publicDemo;f.value=publicDemo?sampleData[key]:'';f.removeAttribute('aria-invalid');const error=$('#'+key+'-error');if(error)error.textContent=''});
  syncRecipient();
@@ -243,7 +248,7 @@ orderForm.addEventListener('submit',async e=>{
  if(!cfg?.canOrder){setDialogError('#order-error','الطلبات الحقيقية غير مفعلة.');return}
  if(deliveryKeys.some(k=>validationMessage(k))){setStep(1);validateDelivery();return}
  orderSubmitting=true;const b=$('#submit-order'),close=orderDialog.querySelector('[data-close]');b.disabled=true;close.disabled=true;$('#checkout-back').disabled=true;$$('[data-edit-step]').forEach(x=>x.disabled=true);b.textContent='جارٍ تسجيل الطلب…';
- try{const data=Object.fromEntries(new FormData(orderForm));data.quantity=quantityValue();data.expected_total=(priceFor(selected)||0)*data.quantity+(cfg.shipping||0);const o=await api('/api/orders',{method:'POST',body:JSON.stringify(data)});showSuccess(o)}
+ try{const data=Object.fromEntries(new FormData(orderForm));data.checkout_key=orderForm.dataset.key;data.quantity=quantityValue();data.expected_total=(priceFor(selected)||0)*data.quantity+(cfg.shipping||0);const o=await api('/api/orders',{method:'POST',body:JSON.stringify(data)});showSuccess(o)}
  catch(err){if(err.message.startsWith('تغيّر مجموع الطلب')){try{cfg=await api('/api/catalog');renderConfig();recalc()}catch{}}setDialogError('#order-error',err.message);$('#order-error').focus()}
  finally{orderSubmitting=false;b.disabled=false;close.disabled=false;$('#checkout-back').disabled=false;$$('[data-edit-step]').forEach(x=>x.disabled=false);b.textContent='تأكيد الطلب'}
 });
@@ -281,5 +286,5 @@ if ('IntersectionObserver' in window) {
    delay += 85;
   }
  }, {rootMargin:'0px 0px -5% 0px'});
- $$('.edition-grid > article').forEach(card => reveal.observe(card));
+ $$('.edition-grid > article, .volumes').forEach(card => reveal.observe(card));
 }

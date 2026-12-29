@@ -84,7 +84,7 @@ function render(){
 function renderDetails(items){
  const list=$('#sheet-body');list.replaceChildren();
  const filtered=[...items].sort((a,b)=>Number(b.edition==='collector')-Number(a.edition==='collector'));
-for(const o of filtered){const card=el('article',null,'order-card'),top=el('div',null,'order-top'),heading=el('div');heading.append(el('h3',o.name),el('bdi',o.id));if(o.cart_id)heading.append(el('span','طلب سلة واحد / '+o.cart_id,'order-date cart-admin-group'));const date=new Date(o.created_at);if(!Number.isNaN(date.valueOf()))heading.append(el('span',new Intl.DateTimeFormat('ar-MA',{dateStyle:'medium',timeStyle:'short'}).format(date),'order-date'));const badge=el('span',labels[o.status]||o.status,'badge');badge.dataset.status=o.status;top.append(heading,badge);const meta=el('div',null,'order-meta');meta.append(info('النسخة',editions[o.edition]),info('الهاتف',o.phone),info('المدينة',o.city),info('الكمية',String(o.quantity)),info('ثمن النسخة',money(o.price)),info('التوصيل لهذا الجزء',money(o.shipping)),info(o.full_transfer?'قيمة هذا الجزء':'المجموع',money(o.total)));const detail=el('details',null,'order-detail'),detailGrid=el('div',null,'order-detail-grid');detailGrid.append(info('لمن النسخة؟',o.recipient==='gift'?'هدية لشخص آخر':o.recipient==='self'?'لصاحب الطلب':'—'),info('اسم الإهداء',o.dedication||'—'),info('العنوان',o.address),info('طريقة الدفع',o.full_transfer?'تحويل كامل السلة · '+money(o.full_transfer):o.edition==='classic'?'عند الاستلام':'تحويل بنكي'),info('مرجع التحويل',o.reference),info('ملاحظة',o.note));if(Array.isArray(o.copies)){const copies=el('div',null,'cart-admin-copies');copies.append(el('strong','الإهداء لكل نسخة'));o.copies.forEach((item,i)=>copies.append(preparation(o,i,item)));detailGrid.append(copies)}detail.append(el('summary','تفاصيل التوصيل والدفع'),detailGrid);card.append(top,meta,detail);if(o.full_transfer)card.append(el('p','تحويل واحد للسلة كاملة: '+money(o.full_transfer)+' · لا تحصيل عند التسليم.','subnote'));
+for(const o of filtered){const card=el('article',null,'order-card'),top=el('div',null,'order-top'),heading=el('div');heading.append(el('h3',o.name),el('bdi',o.id));if(o.cart_id)heading.append(el('span','طلب سلة واحد / '+o.cart_id,'order-date cart-admin-group'));const date=new Date(o.created_at);if(!Number.isNaN(date.valueOf()))heading.append(el('span',new Intl.DateTimeFormat('ar-MA',{dateStyle:'medium',timeStyle:'short'}).format(date),'order-date'));const badge=el('span',labels[o.status]||o.status,'badge');badge.dataset.status=o.status;top.append(heading,badge);const meta=el('div',null,'order-meta');meta.append(info('النسخة',editions[o.edition]),info('الهاتف',o.phone),info('المدينة',o.city),info('الكمية',String(o.quantity)),info('ثمن النسخة',money(o.price)),info('التوصيل لهذا الجزء',money(o.shipping)),info(o.full_transfer?'قيمة هذا الجزء':'المجموع',money(o.total)));const detail=el('details',null,'order-detail'),detailGrid=el('div',null,'order-detail-grid');detailGrid.append(info('لمن النسخة؟',o.recipient==='gift'?'هدية لشخص آخر':o.recipient==='self'?'لصاحب الطلب':'—'),info('اسم الإهداء',o.dedication||'—'),...(o.email?[info('البريد الإلكتروني',o.email),info('رسالة التأكيد',({preview:'معاينة فقط',waiting:'بانتظار اعتماد التحويل',unconfigured:'غير مهيأة',queued:'في الانتظار',sending:'قيد الإرسال',accepted:'قبلها مزود البريد',failed:'تعذر تأكيد الإرسال'})[o.email_state]||'—')]:[]),info('العنوان',o.address),info('طريقة الدفع',o.full_transfer?'تحويل كامل السلة · '+money(o.full_transfer):o.edition==='classic'?'عند الاستلام':'تحويل بنكي'),info('مرجع التحويل',o.reference),info('ملاحظة',o.note));if(Array.isArray(o.copies)){const copies=el('div',null,'cart-admin-copies');copies.append(el('strong','الإهداء لكل نسخة'));o.copies.forEach((item,i)=>copies.append(preparation(o,i,item)));detailGrid.append(copies)}detail.append(el('summary','تفاصيل التوصيل والدفع'),detailGrid);card.append(top,meta,detail);if(o.full_transfer)card.append(el('p','تحويل واحد للسلة كاملة: '+money(o.full_transfer)+' · لا تحصيل عند التسليم.','subnote'));
 paymentReview(o,card);
 if(o.full_transfer&&o.edition==='classic'){
  card.append(el('p','تُدار هذه النسخ مع نسخة الكاتب في السلة نفسها.','subnote'));list.append(card);continue;
@@ -187,11 +187,11 @@ function paymentReview(o,card){
   card.append(log);
  }
  if(o.edition==='collector'&&(o.status==='awaiting_transfer'||o.status==='transfer_submitted'&&!o.has_receipt)){
-  const label=el('label','إرفاق إثبات بديل بعد استلامه من العميل · JPG أو PNG حتى 1 ميغابايت');
-  const input=el('input');input.type='file';input.accept='image/jpeg,image/png';label.append(input);
+  const label=el('label','إرفاق إثبات بديل بعد استلامه من العميل · حتى 10 ميغابايت');
+  const input=el('input');input.type='file';input.accept='image/*';label.append(input);
   const upload=el('button','حفظ الإثبات للمراجعة','primary');upload.type='button';
   upload.onclick=async()=>{
-   upload.disabled=true;
+   upload.disabled=true;input.disabled=true;upload.textContent='جار تجهيز الإثبات…';
    try{
     if(!input.files.length)throw Error('اختر صورة الإثبات.');
     const form=new FormData();form.set('id',o.id);
@@ -201,7 +201,7 @@ function paymentReview(o,card){
     if(response.status===401){showLogin();return}
     if(!response.ok)throw Error((await response.json()).error||'تعذر حفظ الإثبات.');
     await loadOrders();
-   }catch(e){$('#sheet-error').textContent=e.message}finally{upload.disabled=false}
+   }catch(e){$('#sheet-error').textContent=e.message}finally{upload.disabled=false;input.disabled=false;upload.textContent='حفظ الإثبات للمراجعة'}
   };
   card.append(label,upload);
  }

@@ -9,6 +9,8 @@
       "/api/*"
     ]
   },
+  "triggers": {"crons":["*/5 * * * *"]},
+  "keep_vars": true,
   "vars": {
     "PREVIEW_MODE": "false"
   },

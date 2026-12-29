@@ -227,3 +227,9 @@ html:has(#cart-dialog[open]){overflow:hidden}
 }
 #cart-dialog[data-step="1"] .cart-fields :is(input,textarea){font-weight:400}
 #cart-dialog[data-step="1"] .cart-fields input[type="tel"]{text-align:left;font-variant-numeric:tabular-nums}
+
+.cart-fields .buyer-email input{font-size:16px;min-height:44px;text-align:left}
+.buyer-email small{display:block;font:400 13px/1.5 Sans;color:#476257;margin-top:3px}
+.cart-review-box p{overflow-wrap:anywhere}
+
+#cart-form .buyer-email[hidden],#order-form label[hidden]{display:none}
