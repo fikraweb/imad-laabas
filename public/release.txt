@@ -1,1 +1,1 @@
-V10.31 - Arabic order confirmations
+V10.32 - Checkout confirmation
