@@ -96,7 +96,7 @@ function renderConfig(){
  $$('[data-order]').forEach(b=>{const edition=b.dataset.order,stock=stockFor(edition),ready=editionReady(edition);b.disabled=!ready;b.textContent=stock===0?'نفدت النسخة':ready?'اطلب الآن':'سيتاح الطلب قريبًا';
  b.setAttribute('aria-label',ready?'اطلب الآن: '+names[edition]:b.textContent+' - '+names[edition]);
 });
- $$('[data-stock]').forEach(x=>{const stock=stockFor(x.dataset.stock);x.hidden=stock===null;if(stock!==null)x.textContent=stock===0?'نفدت النسخة':stock<=5?'تبقّى '+stock+' نسخة':'متوفرة في المخزون';x.classList.toggle('stock-low',stock!==null&&stock<=5)});
+ $$('[data-stock]').forEach(x=>{const stock=stockFor(x.dataset.stock),low=stock!==null&&stock<=5;x.hidden=!low;x.textContent=low?(stock===0?'نفدت النسخة':'تبقّى '+stock+' نسخة'):'';x.classList.toggle('stock-low',low)});
  window.dispatchEvent(new CustomEvent('store:catalog',{detail:cfg}));
 }
 async function loadConfig(){try{cfg=await api('/api/catalog');renderConfig();return true}catch(e){cfg=null;$$('[data-price]').forEach(x=>x.textContent='يُحدّد لاحقًا');$$('[data-price-included]').forEach(x=>x.hidden=true);$('#edition-delivery-note').hidden=true;$$('[data-order]').forEach(b=>{b.disabled=true;b.textContent='تعذر تحميل معلومات الطلب'});notify('تعذر تحميل معلومات الطلب. أعد تحميل الصفحة.');return false}}loadConfig();

@@ -1,1 +1,1 @@
-V10.35 - Stock-aware checkout, lifecycle safeguards and editorial dashboard
+V10.36 - Clean edition cards, stock safeguards preserved
