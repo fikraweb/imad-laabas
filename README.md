@@ -80,3 +80,9 @@ V10.1 — Fresh databases use schema.sql. Existing V10 databases require migrati
 
 - Eight viewport sizes from 320 × 568 to 1440 × 900 (including tablet and landscape) passed live navigation, menu, book flip, scrolling, edition cards, gift selection, demo order and Back/focus checks. No real orders were submitted.
 - Add canonical/OG page URL, a single-page sitemap, robots exclusions for administration/API, and Cloudflare Workers static `_headers` with CSP, clickjacking and MIME protections. The schema.org inline JSON-LD is explicitly allowed by its content hash; edit both when changing that script. The existing authenticated API and no-store responses remain unchanged.
+
+## V10.15 — بطاقات النسختين والسعر الشامل
+
+- The cards advertise the delivered single-copy amounts (120 MAD classic and 220 MAD collector under the existing 85/185 + 35 MAD defaults) based on the live catalog, never by changing a stored unit price. Unknown price/delivery configuration suppresses the inclusive-price note. The note clearly identifies one copy; checkout still charges shipping once per order, with the existing mixed-payment allocation.
+- The author's edition receives a champagne-gold surface, foil-style border and matching accessible CTA. The standard edition retains the soft forest-green palette. The two facing cards, actual covers and fulfillment workflow are preserved. The administration still edits book prices excluding delivery.
+- No production orders, bank details, historical totals, or database schema were changed.

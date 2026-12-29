@@ -1,5 +1,6 @@
 import {applyContent} from './editorial.js';
 import {installCart} from './cart.js';
+import {deliveredEditionPrice} from './pricing.js';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const money=v=>new Intl.NumberFormat('ar-MA',{style:'decimal',maximumFractionDigits:2}).format(v/100)+' د.م.';
 const names={classic:'النسخة العادية',collector:'نسخة الكاتب'};
@@ -58,14 +59,21 @@ function renderConfig(){
  applyContent(cfg.content||{},names);
  const preview=$('#preview-note'),isDemo=demoAvailable();preview.hidden=!(cfg.preview||isDemo);
  preview.textContent=cfg.preview?'معاينة محلية؛ الطلبات هنا تجريبية ومنفصلة عن البيع الحقيقي.':'الطلب متاح للتجربة فقط. لا تُحفظ بيانات ولا تُحصّل مبالغ.';
- $$('[data-price]').forEach(x=>{const p=priceFor(x.dataset.price);x.textContent=p?new Intl.NumberFormat('ar-MA',{maximumFractionDigits:2}).format(p/100)+' درهم':'يُحدّد لاحقًا'});
+ $$('[data-price]').forEach(x=>{
+  const total=deliveredEditionPrice(priceFor(x.dataset.price),cfg.shipping);
+  x.textContent=total===null?'يُحدّد لاحقًا':new Intl.NumberFormat('ar-MA',{maximumFractionDigits:2}).format(total/100)+' درهم';
+  const note=$('[data-price-included="'+x.dataset.price+'"]');
+  note.hidden=total===null;
+  if(total!==null)note.textContent=cfg.shipping===0?'التوصيل مجاني':'التوصيل مشمول في السعر';
+ });
+ $('#edition-delivery-note').hidden=!Object.keys(cfg.products||{}).some(k=>deliveredEditionPrice(priceFor(k),cfg.shipping)!==null);
  $$('[data-order]').forEach(b=>{const edition=b.dataset.order,stock=stockFor(edition),ready=editionReady(edition);b.disabled=!ready;b.textContent=stock===0?'نفدت النسخة':ready?'اطلب الآن':'سيتاح الطلب قريبًا';
  b.setAttribute('aria-label',ready?'اطلب الآن: '+names[edition]:b.textContent+' - '+names[edition]);
 });
  $$('[data-stock]').forEach(x=>{const stock=stockFor(x.dataset.stock);x.hidden=stock===null;if(stock!==null)x.textContent=stock===0?'نفدت النسخة':stock<=5?'تبقّى '+stock+' نسخة':'متوفرة في المخزون';x.classList.toggle('stock-low',stock!==null&&stock<=5)});
  window.dispatchEvent(new CustomEvent('store:catalog',{detail:cfg}));
 }
-async function loadConfig(){try{cfg=await api('/api/catalog');renderConfig()}catch(e){$$('[data-price]').forEach(x=>x.textContent='يُحدّد لاحقًا');$$('[data-order]').forEach(b=>{b.disabled=true;b.textContent='تعذر تحميل معلومات الطلب'});notify('تعذر تحميل معلومات الطلب. أعد تحميل الصفحة.')}}loadConfig();
+async function loadConfig(){try{cfg=await api('/api/catalog');renderConfig()}catch(e){$$('[data-price]').forEach(x=>x.textContent='يُحدّد لاحقًا');$$('[data-price-included]').forEach(x=>x.hidden=true);$('#edition-delivery-note').hidden=true;$$('[data-order]').forEach(b=>{b.disabled=true;b.textContent='تعذر تحميل معلومات الطلب'});notify('تعذر تحميل معلومات الطلب. أعد تحميل الصفحة.')}}loadConfig();
 function maxQuantity(){return Math.max(1,Math.min(10,stockFor(selected)??10))}
 function quantityValue(){const q=Number(orderForm.elements.quantity.value);return Number.isInteger(q)?Math.min(maxQuantity(),Math.max(1,q)):1}
 function recalc(){

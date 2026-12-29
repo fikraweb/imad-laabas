@@ -23,3 +23,20 @@ test('canonical and sitemap identify only the public novel page',async()=>{
  assert(robots.includes(`Sitemap: ${base}sitemap.xml`));
  assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]),[base]);
 });
+
+test('edition cards display delivered single-copy prices without changing book unit pricing',async()=>{
+ const [html,admin,app]=await Promise.all([read('index.html'),read('admin/index.html'),read('app.js')]);
+ const {deliveredEditionPrice}=await import('../public/pricing.js');
+ assert.equal(deliveredEditionPrice(8500,3500),12000);
+ assert.equal(deliveredEditionPrice(18500,3500),22000);
+ assert.equal(deliveredEditionPrice(10000,2000),12000);
+ assert.equal(deliveredEditionPrice(8500,0),8500);
+ for(const [price,shipping] of [[null,3500],[8500,null],[0,3500],[8500,-1],[8500,'3500'],[NaN,3500]])assert.equal(deliveredEditionPrice(price,shipping),null);
+ assert.match(html,/data-price="collector">220 درهم/);
+ assert.match(html,/data-price="classic">120 درهم/);
+ assert.equal([...html.matchAll(/data-price-included=/g)].length,2);
+ assert.match(html,/السعر المعروض لنسخة واحدة/);
+ assert.match(html,/رسوم التوصيل تُحتسب مرة واحدة فقط لكل طلب/);
+ assert.match(app,/deliveredEditionPrice\(priceFor\(x\.dataset\.price\),cfg\.shipping\)/);
+ assert.match(admin,/ثمن النسخة العادية دون التوصيل/);
+});
