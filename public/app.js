@@ -1,4 +1,4 @@
-import {prepareProof} from './proof.js';
+
 import {applyContent} from './editorial.js';
 import {installCart} from './cart.js';
 import {deliveredEditionPrice} from './pricing.js';
@@ -6,7 +6,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const money=v=>new Intl.NumberFormat('ar-MA',{style:'decimal',maximumFractionDigits:2}).format(v/100)+' د.م.';
 const names={classic:'النسخة العادية',collector:'نسخة الكاتب'};
 const statuses={new:'تم تسجيل الطلب',awaiting_transfer:'في انتظار التحويل البنكي',transfer_submitted:'في انتظار التحقق من التحويل',confirmed:'تم تأكيد الطلب',shipped:'تم الشحن',delivered:'تم التسليم',cancelled:'تم الإلغاء'};
-let cfg=null,selected=null,toastTimer,trackContext=null;
+let cfg=null,selected=null,toastTimer;
 async function api(path,opts={}){let response=await fetch(path,{...opts,headers:{...(opts.body instanceof FormData?{}:{'content-type':'application/json'}),...(opts.headers||{})}});let data;try{data=await response.json()}catch{throw new Error('تعذر الاتصال بالخادم. حاول مجددًا.')}if(!response.ok)throw new Error(data.error||'تعذر إتمام العملية.');return data}
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const notify=t=>{const box=$('#toast');box.textContent=t;box.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.classList.remove('show'),2600)};
@@ -16,11 +16,32 @@ const readingProgress=document.querySelector('.reading-progress');
 function updateMenuCompact(){menuFrame=0;siteHeader.classList.toggle('is-compact',scrollY>180);const max=document.documentElement.scrollHeight-innerHeight;readingProgress.style.setProperty('--reading',Math.max(0,Math.min(1,max>0?scrollY/max:0)))}
 function requestMenuUpdate(){if(!menuFrame)menuFrame=requestAnimationFrame(updateMenuCompact)}
 window.addEventListener('scroll',requestMenuUpdate,{passive:true});window.addEventListener('resize',requestMenuUpdate,{passive:true});updateMenuCompact();
-menuBtn.addEventListener('click',()=>{if(!navDialog.open){syncMenuSection();navDialog.showModal();menuBtn.setAttribute('aria-expanded','true')}});
-navDialog.addEventListener('close',()=>menuBtn.setAttribute('aria-expanded','false'));
-$$('#main-nav a,#main-nav button').forEach(link=>link.addEventListener('click',()=>{
+let menuEntry=null;
+menuBtn.addEventListener('click',()=>{
+ if(navDialog.open||menuEntry)return;
+ menuEntry=crypto.randomUUID();
+ history.pushState({novelMenu:menuEntry},'');
+ syncMenuSection();navDialog.showModal();menuBtn.setAttribute('aria-expanded','true');
+});
+window.addEventListener('popstate',()=>{
+ if(!menuEntry||history.state?.novelMenu===menuEntry)return;
+ menuEntry=null;
  if(navDialog.open)navDialog.close();
- if(link.matches('a[href^="#"]')){const target=$(link.getAttribute('href'));requestAnimationFrame(()=>target?.focus({preventScroll:true}))}
+ menuBtn.focus({preventScroll:true});
+});
+navDialog.addEventListener('close',()=>{
+ menuBtn.setAttribute('aria-expanded','false');
+ if(menuEntry&&history.state?.novelMenu===menuEntry)history.back();
+});
+$$('#main-nav a[href^="#"]').forEach(link=>link.addEventListener('click',event=>{
+ if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+ event.preventDefault();
+ const target=$(link.hash);
+ if(!target)return;
+ const same=location.hash===link.hash;
+ if(!same) {history.replaceState(null,'',link.hash);menuEntry=null}
+ navDialog.close();
+ requestAnimationFrame(()=>{target.focus({preventScroll:true});target.scrollIntoView()});
 }));
 const navAnchors=$$('#main-nav a[href^="#"]');
 function selectNavScene(link){
@@ -202,14 +223,20 @@ function showDemoSuccess(){
  const close=el('button','العودة إلى الرواية','button primary full');close.type='button';close.addEventListener('click',()=>orderDialog.close());container.append(close);
  container.querySelector('h3').tabIndex=-1;container.querySelector('h3').focus({preventScroll:true});orderDialog.scrollTop=0;
 }
-function makeTrackURL(id,token){return location.origin+'/#track='+encodeURIComponent(id)+':'+encodeURIComponent(token)}
+
 function renderBank(bank){const box=el('div',null,'bank-box');if(!bank?.rib){box.append(el('strong','معلومات التحويل لم تُضف بعد.'));return box}box.append(el('strong','معلومات التحويل البنكي'));for(const [label,value] of [['البنك',bank.bank],['المستفيد',bank.holder],['رقم الحساب (RIB)',bank.rib]]){if(value){const line=el('div');const displayed=el('bdi',value);
  if(label==='رقم الحساب (RIB)'){line.className='rib-line';displayed.dir='ltr';displayed.tabIndex=0}
  line.append(el('span',label+': '),displayed);box.append(line)}}return box}
 function makeCopyButton(label,value){const b=el('button',label,'button primary');b.type='button';b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(value);notify('تم النسخ')}catch{notify('انسخ الرابط يدويًا من الحقل')}});return b}
-function showSuccess(o){$('#order-body').hidden=true;const container=$('#order-success');container.hidden=false;container.className='success-panel';container.replaceChildren(el('h3','تم تسجيل طلبك!'),el('p',o.edition==='classic'?'سنقوم بمتابعة طلبك، وسيتم الدفع عند الاستلام.':'طلبك مسجل، ويرجى إتمام التحويل البنكي ثم إرفاق إثبات التحويل.'));const ref=el('div',null,'success-ref');ref.append(el('strong','رقم الطلب: '),el('bdi',o.id),el('p','ثمن النسخة: '+money(o.price)),el('p','رسوم التوصيل: '+money(o.shipping)),el('p',(o.full_transfer?'قيمة هذا الجزء: ':'المجموع: ')+money(o.total)));container.append(ref);
-if(o.edition==='collector')container.append(el('p','لن يتم تأكيد الشحن قبل مراجعة التحويل من طرف الإدارة.'));
-const url=makeTrackURL(o.id,o.token);const link=el('input');link.value=url;link.readOnly=true;link.dir='ltr';link.setAttribute('aria-label','رابط التتبع الخاص');container.append(el('p','احتفظ برابط التتبع الخاص بك ولا تشاركه مع الآخرين.'),link,makeCopyButton('نسخ رابط التتبع',url));const b=el('button','متابعة حالة الطلب','button gold');b.type='button';b.addEventListener('click',()=>{$('#order-dialog').close();openTrack(o.id,o.token);});container.append(b);$('#order-dialog').scrollTop=0;container.querySelector('h3').tabIndex=-1;container.querySelector('h3').focus({preventScroll:true})}
+function showSuccess(o){
+ $('#order-body').hidden=true;
+ const c=$('#order-success');c.hidden=false;c.className='success-box';
+ const h=el('h3','تم تأكيد طلبك');h.tabIndex=-1;
+ const done=el('button','العودة إلى الرواية','button primary');done.type='button';done.onclick=()=>orderDialog.close();
+ c.replaceChildren(h,el('p','الدفع عند الاستلام · '+money(o.total)),el('bdi',o.id),done);h.focus();
+}
+
+
 orderForm.addEventListener('submit',async e=>{
  e.preventDefault();if(orderSubmitting)return;if(currentStep<2){nextStep();return}
  setDialogError('#order-error');
@@ -223,24 +250,26 @@ orderForm.addEventListener('submit',async e=>{
  finally{orderSubmitting=false;b.disabled=false;close.disabled=false;$('#checkout-back').disabled=false;$$('[data-edit-step]').forEach(x=>x.disabled=false);b.textContent='تأكيد الطلب'}
 });
 orderDialog.addEventListener('cancel',e=>{if(orderSubmitting)e.preventDefault()});
-function openTrack(id='',token=''){const f=$('#track-form');f.elements.id.value=id;f.elements.token.value=token;$('#track-result').replaceChildren();setDialogError('#track-error');if(!$('#track-dialog').open)$('#track-dialog').showModal();if(id&&token)getTrack(id,token)}
-$$('[data-track]').forEach(b=>b.addEventListener('click',()=>openTrack()));
-async function getTrack(id,token){setDialogError('#track-error');try{const o=await api('/api/orders/track',{method:'POST',body:JSON.stringify({id:id.trim(),token:token.trim()})});trackContext={id:id.trim(),token:token.trim()};if(Array.isArray(o.orders))cart.renderTracking(o,trackContext.token);else renderTrack(o)}catch(e){$('#track-result').replaceChildren();setDialogError('#track-error',e.message)}}
-function renderTrack(o){
- const c=$('#track-result');c.replaceChildren();const s=el('div',null,'track-status');s.append(el('h3',statuses[o.status]||'حالة الطلب'),el('p',names[o.edition]+' · '+o.quantity+' نسخة'),el('p','ثمن النسخة: '+money(o.price)),el('p','رسوم التوصيل: '+money(o.shipping)),el('p',(o.full_transfer?'قيمة هذا الجزء: ':'المجموع: ')+money(o.total)),el('bdi',o.id));if(o.full_transfer)s.append(el('p','تحويل كامل الطلب: '+money(o.full_transfer)+' · لا دفع عند الاستلام.'));if(o.has_receipt&&o.status==='awaiting_transfer')s.append(el('p','يرجى رفع صورة جديدة لإعادة المراجعة.'));else if(o.has_receipt)s.append(el('p','✓ تم استلام إثبات التحويل.','receipt-ready'));c.append(s);
- if(o.edition==='collector'&&(o.status==='awaiting_transfer'||o.status==='transfer_submitted'&&!o.has_receipt)){
- const f=el('form',null,'receipt-form');const label=el('label','مرجع التحويل البنكي (اختياري)');const input=el('input');input.name='reference';input.minLength=4;input.maxLength=120;input.value=o.reference||'';label.append(input);
- const fileLabel=el('label','إثبات التحويل البنكي (صورة JPG أو PNG)');const file=el('input');file.type='file';file.name='receipt';file.accept='image/jpeg,image/png';fileLabel.append(file);
- const note=el('p','أرفق إيصال التحويل فقط (حتى 1 ميغابايت ). لا ترفع كشف الحساب أو بيانات البطاقة. الإثبات متاح للإدارة فقط.','subnote');
- const b=el('button','إرسال إثبات التحويل','button primary full');b.type='submit';
- f.append(el('p','تتحقق الإدارة من التحويل يدويًا قبل تأكيد الشحن.'),label,fileLabel,note,b);
- f.addEventListener('submit',async e=>{e.preventDefault();setDialogError('#track-error');if(!file.files?.[0]){setDialogError('#track-error','أرفق صورة إثبات التحويل.');return}b.disabled=true;b.textContent='جارٍ الإرسال…';try{let updated;if(file.files?.[0]){const proof=await prepareProof(file.files[0]);const data=new FormData();data.set('id',trackContext.id);data.set('token',trackContext.token);if(o.full_transfer)data.set('expected_transfer',String(o.full_transfer));data.set('reference',input.value.trim());data.set('receipt',proof);updated=await api('/api/orders/receipt',{method:'POST',body:data})}renderTrack(updated);notify('تم إرسال معلومات التحويل بنجاح')}catch(err){setDialogError('#track-error',err.message||'تعذر إرسال الملف. حاول مجددًا.')}finally{b.disabled=false;b.textContent='إرسال إثبات التحويل'}});
- c.append(f)
- }
-}
-$('#track-form').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;getTrack(f.elements.id.value,f.elements.token.value)});
-const cart=installCart({copyNames:names,api,notify,money,openTrack,renderBank,makeTrackURL,makeCopyButton,getConfig:()=>cfg,reloadConfig:loadConfig});
-if(location.hash.startsWith('#track=')){try{const [id,token]=location.hash.slice(7).split(':').map(decodeURIComponent);if(id&&token)openTrack(id,token)}catch{}}
+// Clear obsolete fragment credentials without fetching or persisting them.
+if(/^#track(?:=|$)/i.test(location.hash))history.replaceState(null,'',location.pathname+location.search);
+const cart=installCart({copyNames:names,api,notify,money,renderBank,makeCopyButton,getConfig:()=>cfg,reloadConfig:loadConfig});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 // Stage only the visible spread. Every card remains readable without JS.
 if ('IntersectionObserver' in window) {

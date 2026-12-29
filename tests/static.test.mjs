@@ -40,3 +40,11 @@ test('edition cards display delivered single-copy prices without changing book u
  assert.match(app,/deliveredEditionPrice\(priceFor\(x\.dataset\.price\),cfg\.shipping\)/);
  assert.match(admin,/ثمن النسخة العادية دون التوصيل/);
 });
+
+test('order confirmations omit customer lookup and distinguish receipt from settlement',async()=>{
+ const [html,app,cart]=await Promise.all(['index.html','app.js','cart.js'].map(read));
+ assert.doesNotMatch(html+app+cart,/data-track|track-dialog|track-form|makeTrackURL|openTrack|orders\/track|تتبع الطلب|تتبّع الطلب/);
+ assert.match(cart,/تم تأكيد طلبك/);
+ assert.match(cart,/تم استلام طلبك وإثبات التحويل، سنراجعه قبل الشحن/);
+ assert.doesNotMatch(cart,/result\.token/);
+});

@@ -93,7 +93,7 @@ if(typeof nameForBook!=='string'||nameForBook.length>80||/[<>\p{Cc}\p{Cf}]/u.tes
 return {recipient,dedication:recipient==='gift'?(nameForBook.trim()||null):null,edition:b.edition,quantity,name:text(b.name,100,2),phone,city:text(b.city,100,2),address:text(b.address,500,4),note:text(b.note||'',500,0)}}
 async function newOrder(request,env){const s=await settings(env),stock=await inventory(env),c=config(s,env,stock);if(!c.canOrder)fail('الطلبات غير متاحة حاليًا.',503);await checkLimit(env,await ipKey(request,'order'),12,600);const payload=await body(request),o=validOrder(payload);if(payload.items!==undefined||o.edition==='collector')fail('استعمل نافذة الطلب لإرفاق الإثبات.');const price=c.products[o.edition].price,shipping=c.shipping;if(stock[o.edition]!==null&&o.quantity>stock[o.edition])fail('الكمية المطلوبة غير متوفرة في المخزون.',409);if(!price)fail('هذه النسخة غير متاحة حاليًا.',503);const id='IMAD-'+nonce(5).toUpperCase();const token=nonce();const total=price*o.quantity+shipping;if(payload.expected_total!==undefined&&(!Number.isSafeInteger(payload.expected_total)||payload.expected_total!==total))fail('تغيّر مجموع الطلب. راجع المبلغ المحدّث ثم أعد التأكيد.',409);const status=o.edition==='classic'?'new':'awaiting_transfer';const t=timestamp(),bank=o.edition==='collector'?bankOf(s):{bank:'',holder:'',rib:''};
 try{await env.DB.prepare('INSERT INTO orders(id,token_hash,edition,name,phone,city,address,note,recipient,dedication,quantity,price,shipping,total,status,bank,holder,rib,created_at,updated_at,demo) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(id,await sha(token),o.edition,o.name,o.phone,o.city,o.address,o.note,o.recipient,o.dedication,o.quantity,price,shipping,total,status,bank.bank,bank.holder,bank.rib,t,t,demoFlag(env)).run()}catch(e){if(String(e?.message||'').includes('insufficient_stock'))fail('الكمية المطلوبة غير متوفرة في المخزون.',409);throw e}
-return json({id,token,edition:o.edition,quantity:o.quantity,price,shipping,total,status,bank},201)}
+return json({id,edition:o.edition,quantity:o.quantity,price,shipping,total,status,bank},201)}
 // Mixed carts created under this policy have one payment owner. The original
 // unprefixed request hashes and line allocations remain valid for old orders.
 const fullPrefix='full:';
@@ -110,7 +110,7 @@ function lineView(o,amount){
  return {...o,total:o.quantity*o.price+o.shipping,full_transfer:amount};
 }
 
-const cartNotFound='لم يُعثر على الطلب أو رمز التتبع غير صالح.';
+
 function validCart(b){
  if(!match(b.checkout_key,/^[a-f0-9]{48}$/)||!Array.isArray(b.items)||b.items.length<1||b.items.length>2)fail('بيانات السلة غير صالحة.');
  const seen=new Set(),items=[];
@@ -194,7 +194,9 @@ async function newCart(request,env){
    if(payload.expected_transfer!==stored.transfer)fail('تغيّر مبلغ التحويل. راجع الطلب.',409);
   }
   if(old.request_hash!==digest&&old.request_hash!==fullPrefix+digest)fail('هذه السلة سبق تسجيلها ببيانات مختلفة.',409);
-  return json({...await readCart(env,old.id,hash),token:key},201);
+  // A retry acknowledges the original amount only. Never expose live order state.
+  const {id,shipping,total,cod,transfer}=await readCart(env,old.id,hash);
+  return json({id,shipping,total,cod,transfer},201);
  }
  const previous=await existing();if(previous)return previous;
  const shipping=c.shipping||0,total=o.items.reduce((sum,i)=>sum+c.products[i.edition].price*i.quantity,shipping);
@@ -228,14 +230,8 @@ async function newCart(request,env){
   if(String(e?.message||'').includes('insufficient_stock'))fail('الكمية المطلوبة غير متوفرة في المخزون.',409);
   throw e;
  }
- return json({...await readCart(env,cartId,hash),token:key},201);
+ return json(await readCart(env,cartId,hash),201);
 }
-async function trackCart(env,b){
- if(!match(b.id,/^IMAD-CART-[A-F0-9]{12}$/)||!match(b.token,/^[a-f0-9]{48}$/)||!await cartTablesReady(env))fail(cartNotFound,404);
- const cart=await readCart(env,b.id,await sha(b.token));if(!cart)fail(cartNotFound,404);return json(cart);
-}
-
-async function findOrder(env,b){requireDb(env);if(!match(b.id,/^IMAD-[A-F0-9]{10}$/)||!match(b.token,/^[a-f0-9]{48}$/))fail('رقم الطلب أو رمز التتبع غير صحيح.',404);const r=await env.DB.prepare('SELECT orders.*, EXISTS(SELECT 1 FROM payment_receipts WHERE order_id=orders.id) AS has_receipt FROM orders WHERE id=? AND token_hash=? AND demo=?').bind(b.id,await sha(b.token),demo(env)?1:0).first();if(!r)fail('رقم الطلب أو رمز التتبع غير صحيح.',404);return r}
 function publicOrder(o){return {id:o.id,edition:o.edition,quantity:o.quantity,price:o.price,shipping:o.shipping,total:o.total,status:o.status,reference:o.reference,has_receipt:!!o.has_receipt}}
 const RECEIPT_MAX=1000000;
 async function boundedForm(request){
@@ -249,7 +245,9 @@ async function boundedForm(request){
 async function uploadReceipt(request,env){
  await checkLimit(env,await ipKey(request,'receipt'),12,600);
  const f=await boundedForm(request);
- const b={id:f.get('id'),token:f.get('token')};const r=await findOrder(env,b);
+ const id=text(f.get('id'),40);
+ const r=await env.DB.prepare('SELECT id,edition,status,reference,quantity,price,total,shipping,EXISTS(SELECT 1 FROM payment_receipts WHERE order_id=orders.id) AS has_receipt FROM orders WHERE id=? AND demo=?').bind(id,demoFlag(env)).first();
+ if(!r)fail('الطلب غير موجود.',404);
  const group=await fullPayment(env,r.id);
  if(group&&f.get('expected_transfer')!==String(group.full_transfer))fail('تحقق من مبلغ التحويل الكامل.',409);
  if(r.edition!=='collector'||!['awaiting_transfer','transfer_submitted'].includes(r.status))fail('لا يمكن إرفاق إثبات لهذا الطلب.');
@@ -327,20 +325,18 @@ async function saveSettings(env,b){function cents(v){if(!Number.isSafeInteger(v)
 if(b.jpeg)statements.push(env.DB.prepare('INSERT INTO private_transfer_document(id,jpeg,binding,revision) VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET jpeg=excluded.jpeg,binding=excluded.binding,revision=excluded.revision').bind(b.jpeg,binding,crypto.randomUUID()));
 if(site)statements.push(env.DB.prepare('UPDATE site_profile SET delivery_configured=1 WHERE id=1'));
 for(const edition of ['classic','collector']){const v=b[edition+'_stock'];if(v===undefined)continue;if(v!==null&&(!Number.isInteger(v)||v<0||v>1000000))fail('كمية المخزون غير صالحة.');statements.push(env.DB.prepare('UPDATE inventory SET stock=? WHERE edition=? AND demo=?').bind(v,edition,demoFlag(env)))}await env.DB.batch(statements);return json({ok:true})}
-async function route(request,env){const url=new URL(request.url),path=url.pathname,method=request.method;if(path.startsWith('/api/')){if(method==='POST')ensureOrigin(request);requireDb(env);
-if(method==='POST'&&['/api/admin/status','/api/admin/settings','/api/cart-orders','/api/orders/receipt','/api/transfer-info'].includes(path)&&request.headers.get('origin')!==url.origin)fail('الطلب غير مسموح به.',403);
+async function route(request,env){const url=new URL(request.url),path=url.pathname,method=request.method;if(path.startsWith('/api/')){
+ if(['/api/orders/track','/api/orders/receipt','/api/orders/transfer'].includes(path))return json({error:'هذه الخدمة غير متاحة.'},410);
+ if(method==='POST')ensureOrigin(request);requireDb(env);
+if(method==='POST'&&['/api/admin/status','/api/admin/settings','/api/cart-orders','/api/admin/receipt','/api/transfer-info'].includes(path)&&request.headers.get('origin')!==url.origin)fail('الطلب غير مسموح به.',403);
 if(path==='/api/transfer-info'&&method==='POST')return transferInfo(request,env);
 if(path==='/api/catalog'&&method==='GET')return json(await catalog(env));
 if(path==='/api/orders'&&method==='POST')return newOrder(request,env);
 if(path==='/api/cart-orders'&&method==='POST')return newCart(request,env);
-if(path==='/api/orders/track'&&method==='POST'){const b=await body(request);if(typeof b.id==='string'&&b.id.startsWith('IMAD-CART-'))return trackCart(env,b);
- const row=await findOrder(env,b);
- return json(lineView(publicOrder(row),(await fullPayment(env,row.id))?.full_transfer))}
-if(path==='/api/orders/receipt'&&method==='POST')return uploadReceipt(request,env);
-if(path==='/api/orders/transfer'&&method==='POST')fail('صورة الإثبات مطلوبة.');
 if(path==='/api/admin/login'&&method==='POST')return login(request,env);
 if(path==='/api/admin/logout'&&method==='POST')return json({ok:true},200,{'set-cookie':cookie(request,'',0)});
 if(path.startsWith('/api/admin/')){await auth(request,env);
+if(path==='/api/admin/receipt'&&method==='POST')return uploadReceipt(request,env);
 if(method==='POST'&&['/api/admin/content','/api/admin/preparation','/api/admin/settings'].includes(path)){
  if(request.headers.get('origin')!==url.origin||!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))fail('الطلب غير مسموح به.',403);
 }

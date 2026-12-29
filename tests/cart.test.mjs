@@ -23,31 +23,37 @@ const person={name:'قارئ تجريبي',phone:'0600000000',city:'فاس',addr
 const self={recipient:'self',dedication:''},gift={recipient:'gift',dedication:'اسم للتجربة'};
 const mixed=(key='a'.repeat(48))=>({...person,checkout_key:key,expected_total:76000,items:[{edition:'classic',quantity:2,copies:[self,gift]},{edition:'collector',quantity:3,copies:[gift,self,{recipient:'gift',dedication:''}]}]});
 async function login(req){const a=await req('/api/admin/login','POST',{password:'test-only-password-123'});assert.equal(a.status,200);return a.cookie}
-test('mixed cart charges each edition correctly, one shipping, private individual gift list, legacy child tracking',async()=>{
+test('mixed cart charges each edition correctly, one shipping, private individual gift list, retired public lookup',async()=>{
  const {db,req}=setup(),cookie=await login(req);const data=mixed();
  const result=await req('/api/cart-orders','POST',data);assert.equal(result.status,201);
  const group=result.data;assert.match(group.id,/^IMAD-CART-[A-F0-9]{12}$/);assert.equal(group.total,76000);assert.equal(group.cod,0);assert.equal(group.transfer,76000);assert.equal(group.shipping,3500);assert.equal(group.orders.length,2);
  const classic=group.orders.find(o=>o.edition==='classic'),collector=group.orders.find(o=>o.edition==='collector');assert.equal(classic.status,'transfer_submitted');assert.equal(collector.status,'transfer_submitted');
  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM cart_orders').get().n,1);assert.equal(db.prepare('SELECT COUNT(*) AS n FROM orders').get().n,2);
- const track=(await req('/api/orders/track','POST',{id:group.id,token:group.token})).data;assert.deepEqual(track,{id:group.id,shipping:group.shipping,total:group.total,cod:group.cod,transfer:group.transfer,orders:group.orders});
- assert.equal((await req('/api/orders/track','POST',{id:group.id,token:'b'.repeat(48)})).status,404);
- assert.equal(JSON.stringify(track).includes(gift.dedication),false);
- assert.equal((await req('/api/orders/track','POST',{id:collector.id,token:group.token})).data.full_transfer,76000);
+ assert.equal('token' in group,false);
+ for(const path of ['/api/orders/track','/api/orders/receipt','/api/orders/transfer']){
+  for(const method of ['GET','POST']){
+   const gone=await req(path,method,method==='POST'?{id:group.id,token:data.checkout_key}:undefined);
+   assert.equal(gone.status,410);assert.deepEqual(Object.keys(gone.data),['error']);
+  }
+ }
+
+
+
  const admin=(await req('/api/admin/orders','GET',undefined,cookie)).data;assert.equal(admin.totals.count,1);assert.equal(admin.orders.every(o=>o.cart_id===group.id),true);
  assert.equal(admin.orders.find(o=>o.edition==='classic').copies[1].dedication,gift.dedication);assert.equal(admin.orders.find(o=>o.edition==='collector').copies[1].dedication,null);
  assert.equal((await req('/api/admin/orders')).status,401);
  assert.equal((await req('/api/admin/status','POST',{id:classic.id,status:'confirmed'},cookie)).status,409);
  assert.equal((await req('/api/admin/status','POST',{id:classic.id,status:'shipped'},cookie)).status,409);
  assert.equal((await decision(req,cookie,collector.id,'awaiting_transfer')).status,200);
- const f=new FormData();f.set('id',collector.id);f.set('expected_transfer','76000');f.set('token',group.token);f.set('receipt',new Blob([png],{type:'image/png'}),'test.png');
- assert.equal((await req('/api/orders/receipt','POST',f)).status,200);
+ const f=new FormData();f.set('id',collector.id);f.set('expected_transfer','76000');f.set('receipt',new Blob([png],{type:'image/png'}),'test.png');
+ assert.equal((await req('/api/admin/receipt','POST',f,cookie)).status,200);
  assert.equal((await decision(req,cookie,collector.id,'confirmed')).status,200);
  assert.equal((await req('/api/admin/status','POST',{id:collector.id,status:'shipped'},cookie)).status,200);
 });
 test('cart repeat key is idempotent and rejects different payload, including after stock exhausted',async()=>{
  const {db,req}=setup();db.exec("UPDATE inventory SET stock=CASE edition WHEN 'classic' THEN 2 ELSE 3 END WHERE demo=1");
  const data=mixed(),first=await req('/api/cart-orders','POST',data);assert.equal(first.status,201);
- const repeat=await req('/api/cart-orders','POST',data);assert.equal(repeat.status,201);assert.equal(repeat.data.id,first.data.id);
+ const repeat=await req('/api/cart-orders','POST',data);assert.equal(repeat.status,201);assert.equal(repeat.data.id,first.data.id);assert.equal('orders' in repeat.data,false);
  assert.equal((await req('/api/cart-orders','POST',{...data,note:'مختلف'})).status,409);
  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM orders').get().n,2);
 });
@@ -105,9 +111,9 @@ for(const [classic,collector,cod,transfer] of [
   const admin=await req('/api/admin/orders','GET',undefined,await login(req));
   assert.equal(admin.data.orders.reduce((a,o)=>a+o.shipping,0),3500);
   db.exec('UPDATE settings SET classic_price=9000,collector_price=19500,shipping=0');
-  const tracked=(await req('/api/orders/track','POST',{id:group.id,token:group.token})).data;
-  assert.deepEqual(tracked.orders,group.orders);
-  assert.equal(tracked.total,cod+transfer);
+  assert.equal((await req('/api/orders/track','POST',{id:group.id,token:payload.checkout_key})).status,410);
+
+
  });
 }
 test('empty order and stale V10.11 quote create no delivery or order',async()=>{
@@ -232,11 +238,11 @@ test('private JPEG requires an authorized admin, live eligible cart, current quo
  const result=await create();assert.equal(result.status,201);hidden(result);
  const child=result.data.orders.find(o=>o.edition==='collector');
  const tracked=await req('/api/orders/track','POST',{id:child.id,token:result.data.token});
- assert.equal(tracked.status,200);hidden(tracked);
+ assert.equal(tracked.status,410);hidden(tracked);
  assert.equal((await save({...privateDoc,holder:'OTHER',jpeg:undefined},cookie)).status,400);
 });
 
-test('legacy split retained on tracking, review history, retry and independent fulfilment',async()=>{
+test('legacy split retained on checkout retry, review history, retry and independent fulfilment',async()=>{
  const {req,db}=setup(),cookie=await login(req),payload=mixed();
  const group=(await req('/api/cart-orders','POST',payload)).data;
  // Reproduce the unprefixed V10.19 snapshot in this isolated fixture only.
@@ -248,10 +254,10 @@ test('legacy split retained on tracking, review history, retry and independent f
  assert.equal((await decision(req,cookie,classic.id,'confirmed')).status,200);
  const before=db.prepare('SELECT * FROM transfer_reviews').all();
  assert.equal(before[0].amount,55500);
- for(const result of [await req('/api/orders/track','POST',{id:group.id,token:group.token}),
-                      await req('/api/cart-orders','POST',withProof({...payload,expected_transfer:55500}))]){
+
+ for(const result of [await req('/api/cart-orders','POST',withProof({...payload,expected_transfer:55500}))]){
   assert.deepEqual([result.data.total,result.data.transfer,result.data.cod],[76000,55500,20500]);
-  assert.ok(result.data.orders.every(o=>!o.full_transfer));
+
  }
  assert.equal((await decision(req,cookie,classic.id,'shipped')).status,200);
  const list=(await req('/api/admin/orders','GET',undefined,cookie)).data.orders;
@@ -277,10 +283,10 @@ test('full mixed transfer is reviewed and shipped once, with exact receipt versi
  for(const extra of [{verified_amount:55500},{verified_amount:76001},{verified_amount:undefined},{id:classic.id},{receipt_version:'stale'}])
   assert.equal((await act(extra)).status,409);
  assert.equal((await act({status:'awaiting_transfer'})).status,200);
- const form=new FormData();form.set('token',a.data.token);form.set('id',author.id);form.set('receipt',new Blob([png],{type:'image/png'}),'test.png');
+ const form=new FormData();form.set('id',author.id);form.set('receipt',new Blob([png],{type:'image/png'}),'test.png');
  for(const value of ['55500','76000']){
   form.set('expected_transfer',value);
-  assert.equal((await req('/api/orders/receipt','POST',form)).status,value==='55500'?409:200);
+  assert.equal((await req('/api/admin/receipt','POST',form,cookie)).status,value==='55500'?409:200);
  }
  const version=(await rows()).find(o=>o.edition==='collector').receipt_version;
  assert.notEqual(version,author.receipt_version);
@@ -295,4 +301,27 @@ test('full mixed transfer is reviewed and shipped once, with exact receipt versi
  const stats=(await req('/api/admin/orders','GET',undefined,cookie)).data.totals;
  assert.equal(stats.delivered_total,76000);assert.equal(stats.delivered,1);
  assert.deepEqual(db.prepare('SELECT amount,decision FROM transfer_reviews ORDER BY sequence').all().map(o=>[o.amount,o.decision]),[[76000,'resubmit'],[76000,'accepted']]);
+});
+
+test('a private checkout key cannot read updated fulfillment or attach a new receipt',async()=>{
+ const {req,db}=setup(),cookie=await login(req),payload=mixed();
+ const created=(await req('/api/cart-orders','POST',payload)).data;
+ const author=created.orders.find(o=>o.edition==='collector');
+ assert.equal((await decision(req,cookie,author.id,'confirmed')).status,200);
+ assert.equal((await decision(req,cookie,author.id,'shipped')).status,200);
+ const retry=await req('/api/cart-orders','POST',payload);
+ assert.equal(retry.status,201);
+ assert.deepEqual(Object.keys(retry.data).sort(),['cod','id','shipping','total','transfer']);
+ assert.equal(retry.data.id,created.id);
+ assert.equal(db.prepare('SELECT count(*) n FROM orders').get().n,2);
+ const old={id:author.id,token:payload.checkout_key};
+ const gone=await req('/api/orders/track','POST',old);
+ assert.equal(gone.status,410);
+ assert.deepEqual(gone.data,(await req('/api/orders/track','POST',{})).data);
+ const f=new FormData();f.set('id',author.id);f.set('token',old.token);
+ f.set('receipt',new Blob([png],{type:'image/png'}),'test.png');
+ assert.equal((await req('/api/orders/receipt','POST',f)).status,410);
+ assert.equal((await req('/api/admin/receipt','POST',f)).status,401);
+ assert.equal((await req('/api/admin/receipt','POST',f,cookie,'https://other.invalid')).status,403);
+ assert.equal((await req('/api/admin/orders','GET',undefined,cookie)).data.orders[0].status,'shipped');
 });

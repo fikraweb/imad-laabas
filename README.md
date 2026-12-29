@@ -61,9 +61,9 @@ V10.1 — Fresh databases use schema.sql. Existing V10 databases require migrati
 
 ## V10.9 — سلة مختلطة (mixed cart)
 
-- One delivery form and a single cart tracking reference; each chosen edition is represented by one existing order row for per-edition stock reservations and receipt tracking.
+- One delivery form and a single order reference; each chosen edition is represented by one existing order row for per-edition stock reservations and receipt tracking.
 - Collector payment: bank transfer before shipment. Classic-only orders use COD. A collector copy makes the full order payable by transfer including 35 MAD shipping once.
-- Each copy can be a gift with optional dedication. Only admin can see the per-copy list; public tracking omits contact and dedication data. Browser storage keeps quantities only.
+- Each copy can be a gift with optional dedication. Only admin can see the per-copy list; no customer status lookup is available. Browser storage keeps quantities only.
 - Group creation uses a transactional D1 batch, server-calculated prices, inventory guard triggers, and a cryptographically random client checkout key used for safe retries. No production order activation or banking data changes.
 - Before activating real grouped checkout, apply the idempotent **003-mixed-cart.sql** migration to the existing D1 database using an authorized account. Never reset the production database or rerun destructive schema changes. The new cart_ready catalog flag reports schema availability; legacy single-edition API, catalog and administration remain usable before migration, and public demo remains browser-only.
 - Migration verification: SELECT name FROM sqlite_master WHERE type IN ('table','index') AND name IN ('cart_orders','cart_order_items','cart_items_group') ORDER BY name; (three rows expected); and GET /api/catalog should return cart_ready: true while keeping canOrder: false until seller approves activation.
@@ -90,7 +90,7 @@ V10.1 — Fresh databases use schema.sql. Existing V10 databases require migrati
 ## V10.16 — مراجعة التحويل
 - التجربة العامة تستخدم بيانات وصورة اصطناعيتين فقط ولا تنشئ طلبًا. للاختبار المحلي استعمل قاعدة معزولة ووضع المعاينة وصورة اختبار فقط.
 - تؤخذ الرسوم مرة واحدة، مع التحويل الكامل إن وجدت نسخة الكاتب. يطابق الخادم المجموع ومبلغ التحويل وإعدادات البنك قبل الحفظ.
-- يرسل متصفح العميل الطلب المحتوي على نسخة الكاتب مع الصورة في طلب واحد إلى /api/cart-orders. تُحوّل الصورة إلى PNG بحد 1,000,000 بايت. تحفظ في payment_receipts ولا تتاح قراءتها إلا للإدارة. يعيد العميل الإرسال عبر رابط التتبع الخاص عند طلب صورة جديدة.
+- يرسل متصفح العميل الطلب المحتوي على نسخة الكاتب مع الصورة في طلب واحد إلى /api/cart-orders. تُحوّل الصورة إلى PNG بحد 1,000,000 بايت. تحفظ في payment_receipts ولا تتاح قراءتها إلا للإدارة. عند طلب صورة جديدة، يتواصل المسؤول مع العميل ويرفع الصورة البديلة من لوحة الإدارة.
 - اعتماد التحويل يتطلب التحقق من الحساب البنكي يدويًا. الرفض يلغي طلب نسخة الكاتب، وطلب صورة جديدة يبقيه معلقًا. يحتفظ السجل بوقت القرار والمبلغ وإصدار الصورة، ولا يحفظ نسخًا من الصور المستبدلة.
 - قبل النشر، تحقق من نقطة استعادة قاعدة imad-laabas-orders ومن الجداول السابقة، ثم طبّق migrations/005-transfer-review.sql مرة واحدة وتحقق من transfer_reviews وrecord_transfer_review في sqlite_master. اختبر بيئة Worker معزولة قبل ترقية الفرع. أبقِ الطلبات معطّلة حتى اعتماد بيانات الحساب والحصول على موافقة صريحة.
 
@@ -98,3 +98,10 @@ V10.1 — Fresh databases use schema.sql. Existing V10 databases require migrati
 ## V10.20 — أداء السلة كاملة
 
 لا يتطلب هذا الإصدار ترحيلًا. للطلبات المختلطة الجديدة فقط، يبدأ request_hash بالبادئة full: ويُسجّل مبلغ التحصيل الكامل في orders.total لنسخة الكاتب وصفر للعادية. يُحسب إجمالي كل سطر للعرض من الثمن المحفوظ والكمية والتوصيل المسجّل عليه. لا تجمع full_transfer المكرّر في سطري الإدارة. يعتمد قرار السلة الكامل على إثبات نسخة الكاتب ومطابقة المبلغ المستلم يدويًا. يتغيّر وضع السطرين في عملية واحدة. الطلبات السابقة بدون البادئة تحتفظ بطريقة دفعها الأصلية. لا تُرجع كود الإدارة القديم بعد إنشاء طلبات جديدة دون التأكد من توافقه مع هذه القاعدة.
+
+
+## V10.21 — إدارة الطلبات
+
+تعرض صفحة التأكيد رقم الطلب والمبلغ فقط مع حالة الاستلام. لا يوجد استعلام عام عن الطلبات. تعيد مسارات التتبع وإعادة إرسال الإثبات العامة استجابة 410 موحّدة حتى للروابط القديمة. تُحذف الشظية القديمة من عنوان الصفحة محليًا، وتبقى سجلات الطلبات والمراجعات في قاعدة البيانات كما هي.
+
+عند طلب إثبات بديل تواصل مع العميل بشكل خاص. افتح التفاصيل في الإدارة وأرفق الصورة عبر POST /api/admin/receipt باستخدام الجلسة الموثقة من نفس الموقع. يجب التحقق من وصول التحويل فعليًا قبل قبول الطلب. لا يحتاج الإصدار إلى ترحيل.

@@ -1,1 +1,1 @@
-V10.20 - Full advance transfer for carts containing the author edition
+V10.21 - Private order desk and checkout confirmation
