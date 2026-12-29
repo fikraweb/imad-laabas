@@ -16,58 +16,54 @@ export function enabled(env){
 }
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>String(v/100)+' د.م.';
-export function confirmation(ref,{items,shipping,total,transfer}){
+export function confirmation(_ref,{items,shipping,total,transfer}){
  const brand='الكاتب عماد لعباس';
- const book='لا تحتاج طعما للاصطياد في هذه البحيرة';
- const title=transfer?'تم التحقق من التحويل البنكي وتأكيد طلبك':'تم تأكيد طلبك';
- const subject=(transfer?'تأكيد التحويل والطلب':'تأكيد طلب الرواية')+' · '+ref;
- const intro=transfer?'استلمنا المبلغ كاملًا. لا يلزمك دفع أي مبلغ عند الاستلام.':'سنجهّز طلبك، ويمكنك دفع المجموع عند استلامه.';
- const rows=[...items.map(([edition,n])=>[edition==='collector'?'نسخة الكاتب':'النسخة العادية','العدد '+n]),
-  ['توصيل الطلب',money(shipping)],['طريقة الدفع',transfer?'تحويل بنكي':'الدفع عند الاستلام']];
- const thanks='شكرًا لاختيارك الرواية، وقراءة ممتعة.';
- const support='لأي سؤال عن طلبك، يمكنك الرد على هذه الرسالة.';
- const text=[brand,book,'',title,intro,'رقم الطلب: '+ref,'',...rows.map(([k,v])=>k+': '+v),
-  'المجموع: '+money(total),'',thanks,support].join('\r\n');
- const display="font-family:'Arabic Typesetting','Traditional Arabic','Noto Naskh Arabic','Geeza Pro','Times New Roman',serif;";
+ const title='تم تأكيد طلبك بنجاح';
+ const subject='تأكيد طلبك';
+ const thanks='شكرًا لك على ثقتك.';
+ const intro=transfer?'تم التحقق من تحويلك البنكي بنجاح، وسيتم تجهيز طلبك للشحن.':'تم تأكيد طلبك، وسنعمل على تجهيزه وإرساله إلى عنوانك.';
+ const payment=transfer?'تحويل بنكي مؤكد':'الدفع عند الاستلام';
+ const subtotal=total-shipping;
+ // New snapshots carry the actual accepted unit prices. Older snapshots may not.
+ // Never invent a price for a mixed historical order.
+ const exact=items.every(([,n,p])=>Number.isSafeInteger(n)&&n>0&&Number.isSafeInteger(p)&&p>=0)&&
+  items.reduce((sum,[,n,p])=>sum+n*p,0)===subtotal;
+ const rows=items.map(([edition,n,p])=>[
+  (edition==='collector'?'نسخة الكاتب':'النسخة العادية')+' · العدد '+n,
+  exact?money(n*p):items.length===1?money(subtotal):''
+ ]);
+ if(!exact&&items.length>1)rows.push(['مجموع النسخ',money(subtotal)]);
+ rows.push(['التوصيل',money(shipping)],['طريقة الدفع',payment]);
+ const text=[title,thanks,intro,transfer?'لا يلزمك الدفع عند الاستلام.':'سيتم الدفع عند الاستلام.','','ملخص الطلب',
+  ...rows.map(([k,v])=>v?k+': '+v:k),'المجموع: '+money(total),'','نتمنى لك قراءة ممتعة.','','مع خالص التقدير،',brand].join('\r\n');
  const face='font-family:Tahoma,Arial,sans-serif;';
- const cell='padding:10px 0;border-bottom:1px solid #e4dfd1;font-size:15px;line-height:1.6;';
- const html=`<!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(subject)}</title></head>
-<body dir="rtl" style="margin:0;background:#eef3f0;color:#153b37;${face}">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" dir="rtl" bgcolor="#eef3f0"><tr><td align="center" style="padding:18px 8px">
-<table role="presentation" width="100%" dir="rtl" cellpadding="0" cellspacing="0" bgcolor="#fffdf6" style="max-width:536px;border:1px solid #d8ded3;${face}">
-<tr><td align="center" bgcolor="#d9eff6" style="padding:15px 8px 0;border-top:4px solid #a8d4e4">
-<div style="color:#244f66;font-size:15px;font-weight:bold;line-height:1.6">${brand}</div>
-<table role="presentation" width="46" cellpadding="0" cellspacing="0" align="center"><tr><td height="7" style="font-size:1px;line-height:7px;border-bottom:1px solid #a37d39">&nbsp;</td></tr></table>
+ const cell='padding:10px 0;border-bottom:1px solid #e5e0cf;font-size:15px;line-height:1.6;';
+ const html=`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${subject}</title></head>
+<body dir="rtl" style="margin:0;background:#f3f4f0;color:#154d3c;${face}">
+<table role="presentation" width="100%" dir="ltr" cellpadding="0" cellspacing="0" bgcolor="#f3f4f0" style="background-color:#f3f4f0;width:100%;direction:ltr"><tr><td align="center" style="text-align:center;padding:18px 8px">
+<div dir="ltr" style="max-width:536px;margin:0 auto;direction:ltr">
+<table role="presentation" width="100%" dir="rtl" cellpadding="0" cellspacing="0" bgcolor="#fcf9ee" style="width:100%;max-width:536px;margin:0 auto;background-color:#fcf9ee;border:1px solid #e6dfcb;border-radius:18px;${face}">
+<tr><td align="center" style="text-align:center;padding:26px 12px 10px">
+<table role="presentation" width="42" align="center" cellspacing="0" cellpadding="0" style="width:42px;margin:0 auto"><tr><td align="center" width="42" height="42" bgcolor="#154f3e" style="background-color:#154f3e;text-align:center;width:42px;height:42px;color:#ffffff;font-size:25px;line-height:42px;border-radius:50%;${face}">✓</td></tr></table>
+<h1 style="margin:13px 0 0;color:#154f3e;font-size:24px;line-height:1.45;font-weight:bold">${title}</h1>
 </td></tr>
-<tr><td align="center" bgcolor="#d9eff6" style="padding:7px 6px 0;color:#235477;${display}font-size:32px;font-weight:bold;line-height:1.28">
-لا تحتاج طعما<br>للاصطياد في هذه<br>البحيرة
-</td></tr>
-<tr><td bgcolor="#d9eff6" style="padding-top:10px">
-<table role="presentation" dir="ltr" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:1px;line-height:1px">
-<tr><td width="13%" bgcolor="#9fbbae" height="7">&nbsp;</td><td width="17%" bgcolor="#c1d6cb"></td><td width="40%" bgcolor="#e0eee5"></td><td width="17%" bgcolor="#c1d6cb"></td><td width="13%" bgcolor="#9fbbae"></td></tr>
-<tr><td bgcolor="#406457" height="7">&nbsp;</td><td bgcolor="#729485"></td><td bgcolor="#acc7b7"></td><td bgcolor="#729485"></td><td bgcolor="#406457"></td></tr>
-<tr><td colspan="5" bgcolor="#478986" height="4">&nbsp;</td></tr>
-</table></td></tr>
-<tr><td align="center" bgcolor="#183f39" style="padding:10px 4px;color:#f6e3b6;font-size:14px;line-height:1.55;border-bottom:2px solid #bf9952">
-رقم الطلب &nbsp; <strong dir="ltr" style="font: bold 14px Arial,sans-serif;color:#fffdf5;white-space:nowrap">${escape(ref)}</strong></td></tr>
-<tr><td align="right" style="padding:17px 6% 10px">
-<h1 style="margin:0;color:#163f38;${display}font-size:26px;line-height:1.45">${title}</h1>
-<p style="margin:4px 0 8px;color:#415e58;font-size:16px;line-height:1.75">${intro}</p>
-<table width="100%" dir="rtl" cellpadding="0" cellspacing="0" style="border-collapse:collapse;${face}">
-${rows.map(([k,v])=>`<tr><th scope="row" align="right" style="${cell}font-weight:normal;color:#405953">${escape(k)}</th>
-<td align="left" style="${cell}color:#163a35;font-weight:bold">${escape(v)}</td></tr>`).join('\n')}
-<tr><th scope="row" align="right" style="padding:13px 0;font-size:18px;color:#113c38">المجموع</th>
-<td align="left" style="padding:13px 0;font-size:22px;font-weight:bold;color:#113c38">${money(total)}</td></tr></table>
-</td></tr>
-<tr><td align="center" bgcolor="#e4efeb" style="padding:17px 12px;color:#284941;font-size:15px;line-height:1.8">
-<strong>${thanks}</strong><br>${support}</td></tr></table></td></tr></table></body></html>`;
+<tr><td align="right" style="text-align:right;padding:8px 6% 20px">
+<p style="margin:0 0 5px;color:#264b40;font-size:16px;line-height:1.75">${thanks}<br>${intro}</p>
+<p style="margin:0 0 15px;color:#154f3e;font-size:15px;font-weight:bold;line-height:1.65">${transfer?'لا يلزمك الدفع عند الاستلام.':'سيتم الدفع عند الاستلام.'}</p>
+<table width="100%" dir="rtl" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;table-layout:fixed;${face}">
+<tr><th colspan="2" align="right" style="text-align:right;border-bottom:2px solid #d5dccb;padding:0 0 9px;font-size:16px;color:#154f3e">ملخص الطلب</th></tr>
+${rows.map(([k,v])=>`<tr><th scope="row" align="right" width="57%" style="text-align:right;${cell}padding-left:8px;font-weight:normal;color:#3b554b">${escape(k)}</th><td align="left" width="43%" style="text-align:left;${cell}padding-right:6px;font-weight:bold;color:#154f3e">${escape(v)}</td></tr>`).join('\n')}
+<tr bgcolor="#e4ebdf"><th scope="row" align="right" style="background-color:#e4ebdf;text-align:right;padding:12px 8px;color:#124637;font-size:17px">المجموع</th><td align="left" style="background-color:#e4ebdf;text-align:left;padding:12px 8px;color:#124637;font-size:20px;font-weight:bold">${money(total)}</td></tr>
+</table>
+<p style="margin:17px 0 0;color:#264b40;font-size:16px;line-height:1.75">نتمنى لك قراءة ممتعة.</p>
+<p style="margin:13px 0 0;color:#264b40;font-size:15px;line-height:1.7">مع خالص التقدير،<br><strong style="color:#154f3e">${brand}</strong></p>
+</td></tr></table></div></td></tr></table></body></html>`;
  return {subject,text,html};
 }
 export function enqueue(env,ref,email,items,shipping,total,transfer,legacyKey=null,owner=null){
  const now=Date.now();
  const state=env.PREVIEW_MODE!=='false'?'preview':enabled(env)?(transfer?'waiting':'queued'):'unconfigured';
- const snapshot=JSON.stringify({provider:enabled(env)?env.ORDER_EMAIL_PROVIDER:'none',sender:enabled(env)?env.ORDER_EMAIL_FROM:null,items:items.map(i=>[i.edition,i.quantity]),shipping,total,transfer:!!transfer});
+ const snapshot=JSON.stringify({provider:enabled(env)?env.ORDER_EMAIL_PROVIDER:'none',sender:enabled(env)?env.ORDER_EMAIL_FROM:null,items:items.map(i=>[i.edition,i.quantity,i.price]),shipping,total,transfer:!!transfer});
  return env.DB.prepare('INSERT INTO order_notifications(reference,email,snapshot,legacy_key,payment_owner,kind,state,created,due) VALUES(?,?,?,?,?,?,?,?,?)')
   .bind(ref,email,snapshot,legacyKey,owner,transfer?'verified_transfer':'cod',state,now,now);
 }

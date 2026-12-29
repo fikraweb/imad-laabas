@@ -415,7 +415,7 @@ test('no preview or unconfigured send; provider outage, retry and exhaustion',as
  const {env,create,notices}=await storeForEmail();await create(codCart());
  await drain(env,async()=> 'retry');const r=notices()[0];assert.equal(r.state,'queued');
  await drain(env,async()=> 'accepted',r.due);assert.equal(notices()[0].state,'accepted');
- assert.ok(confirmation('<ref>',JSON.parse(r.snapshot)).html.includes('&lt;ref&gt;'));
+ assert.doesNotMatch(confirmation('<ref>',JSON.parse(r.snapshot)).html,/<ref>|&lt;ref&gt;|رقم الطلب/);
 });
 test('worker waitUntil sends COD on commit and mixed only after approval via intercepted HTTPS',async t=>{
  const {env,db,req,create,cookie,notices}=await storeForEmail();
@@ -495,7 +495,7 @@ test('offline staging can only produce two synthetic Resend sink payloads',()=>{
   assert.equal(payload.reply_to,'imad.laa.02@gmail.com');
   assert.equal(payload.from,'onboarding@resend.dev');
   assert.ok(payload.text.includes(kind==='cod'?'120':'305'));
-  assert.match(payload.text,/TEST-IMAD-/);
+  assert.doesNotMatch(payload.text,/TEST-IMAD-|رقم الطلب/);
  }
  assert.throws(()=>stagingPayload('other'));
 });
@@ -599,7 +599,7 @@ import {rawMessage} from '../src/gmail.mjs';
 test('RFC 2047 sender and subject, date, stable ID, matching Arabic alternatives and no tracking',()=>{
  const ref='IMAD-CART-ABCDEF123456';
  for(const transfer of [true,false]){
-  const msg=confirmation(ref,{items:transfer?[['classic',1],['collector',1]]:[['classic',1]],shipping:3500,total:transfer?30500:12000,transfer});
+  const msg=confirmation(ref,{items:transfer?[['classic',1,8500],['collector',1,18500]]:[['classic',1,8500]],shipping:3500,total:transfer?30500:12000,transfer});
   const render=()=>Buffer.from(rawMessage('sender@example.test','buyer@example.test','reply@example.test',ref,msg),'base64url').toString();
   const raw=render(),head=raw.split('\r\n\r\n')[0];
   const decode=s=>[...s.matchAll(/=\?UTF-8\?B\?([^?]+)\?=/g)].map(([word,b])=>{
@@ -612,7 +612,7 @@ test('RFC 2047 sender and subject, date, stable ID, matching Arabic alternatives
   assert.equal(decode(field('From')),'الكاتب عماد لعباس');
   assert.ok(field('From').endsWith(' <sender@example.test>'));
   assert.equal(field('Reply-To'),'reply@example.test');
-  assert.equal(decode(field('Subject')),msg.subject);assert.ok(msg.subject.includes(ref));
+  assert.equal(decode(field('Subject')),msg.subject);assert.equal(msg.subject,'تأكيد طلبك');assert.ok(!msg.subject.includes(ref));
   assert.ok(Math.abs(Date.parse(field('Date'))-Date.now())<5000);
   assert.equal(field('Message-ID'),'<'+ref+'@gmail.com>');
   assert.ok(render().includes('Message-ID: '+field('Message-ID')));
@@ -621,11 +621,36 @@ test('RFC 2047 sender and subject, date, stable ID, matching Arabic alternatives
   const parts=[...raw.matchAll(/Encoding: base64\r\n\r\n([\s\S]+?)\r\n--/g)].map(m=>Buffer.from(m[1],'base64').toString());
   assert.deepEqual(parts,[msg.text,msg.html.replace(/\r?\n/g,'\r\n')]);
   for(const body of parts){
-   assert.ok(body.includes(ref)&&body.includes(transfer?'305 د.م.':'120 د.م.'));
+   assert.ok(!body.includes(ref)&&body.includes(transfer?'305 د.م.':'120 د.م.'));
    assert.equal(body.split('35 د.م.').length,2);
    assert.ok(body.includes('النسخة العادية')&&body.includes('العدد 1'));
    assert.equal(body.includes('نسخة الكاتب'),transfer);
+   assert.ok(body.includes('85 د.م.'));assert.equal(body.includes('185 د.م.'),transfer);
+   assert.doesNotMatch(body,/رقم الطلب|البحيرة|IMAD-CART-/);
    assert.doesNotMatch(body,/https?:|<img|<a |display:\s*none|attachment|RIB|QR/i);
   }
  }
+});
+
+test('confirmation uses stored historical line prices, with accurate legacy fallback',()=>{
+ const ref='IMAD-CART-AAA111';
+ const cases=[
+  {items:[['classic',2,9200],['collector',1,20100]],shipping:3500,total:42000,transfer:true,want:['184 د.م.','201 د.م.','420 د.م.']},
+  {items:[['collector',1,18500]],shipping:3500,total:22000,transfer:true,want:['185 د.م.','220 د.م.']},
+  {items:[['classic',3]],shipping:3500,total:29000,transfer:false,want:['255 د.م.','290 د.م.']},
+  {items:[['classic',1],['collector',1]],shipping:3500,total:32500,transfer:true,want:['مجموع النسخ','290 د.م.','325 د.م.']}
+ ];
+ for(const {want,...snapshot} of cases){
+  const msg=confirmation(ref,snapshot);
+  for(const val of want){assert.ok(msg.text.includes(val));assert.ok(msg.html.includes(val))}
+  assert.ok(!msg.text.includes(ref)&&!msg.html.includes(ref)&&!msg.subject.includes(ref));
+  assert.equal(msg.text.split('35 د.م.').length,2);
+ }
+});
+test('notification snapshots preserve unit prices captured at checkout',async()=>{
+ const {create,notices}=await storeForEmail();
+ await create(codCart());
+ const snap=JSON.parse(notices()[0].snapshot);
+ assert.deepEqual(snap.items,[['classic',2,8500]]);
+ assert.equal(snap.total,20500);
 });

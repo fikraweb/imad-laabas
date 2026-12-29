@@ -111,7 +111,7 @@ async function replay(){
 }
 const previous=await replay();if(previous)return previous;
 try{await env.DB.batch([env.DB.prepare('INSERT INTO orders(id,token_hash,edition,name,phone,city,address,note,recipient,dedication,quantity,price,shipping,total,status,bank,holder,rib,created_at,updated_at,demo) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(id,await sha(token),o.edition,o.name,o.phone,o.city,o.address,o.note,o.recipient,o.dedication,o.quantity,price,shipping,total,status,bank.bank,bank.holder,bank.rib,t,t,demoFlag(env)),
- enqueue(env,id,email,[o],shipping,total,false,legacyKey)])}catch(e){
+ enqueue(env,id,email,[{...o,price}],shipping,total,false,legacyKey)])}catch(e){
  const existing=await replay();if(existing)return existing;if(String(e?.message||'').includes('insufficient_stock'))fail('الكمية المطلوبة غير متوفرة في المخزون.',409);throw e}
 afterCommit(env,ctx,id);return json({id,edition:o.edition,quantity:o.quantity,price,shipping,total,status,bank},201)}
 // Mixed carts created under this policy have one payment owner. The original
@@ -248,7 +248,7 @@ async function newCart(request,env,ctx){
   if(item.edition==='collector')statements.push(env.DB.prepare("INSERT INTO payment_receipts(order_id,mime,contents,bytes,updated_at) VALUES(?,'image/png',?,?,?)").bind(id,proof,proof.byteLength,now));
   statements.push(env.DB.prepare('INSERT INTO cart_order_items(order_id,cart_id,gifts) VALUES(?,?,?)').bind(id,cartId,JSON.stringify(item.copies)));
  }
- statements.push(enqueue(env,cartId,o.email,o.items,shipping,total,transfer,null,owner));
+ statements.push(enqueue(env,cartId,o.email,o.items.map(i=>({...i,price:c.products[i.edition].price})),shipping,total,transfer,null,owner));
  try{await env.DB.batch(statements)}catch(e){
   const repeat=await existing();if(repeat)return repeat;
   if(String(e?.message||'').includes('insufficient_stock'))fail('الكمية المطلوبة غير متوفرة في المخزون.',409);
