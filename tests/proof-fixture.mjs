@@ -27,5 +27,5 @@ export async function single(req,data){
 }
 export async function decision(req,cookie,id,status){
  const orders=(await req('/api/admin/orders','GET',undefined,cookie)).data.orders;
- return req('/api/admin/status','POST',{id,status,verified_amount:orders.find(o=>o.id===id)?.full_transfer,receipt_version:orders.find(o=>o.id===id)?.receipt_version},cookie);
+ return req('/api/admin/status','POST',{id,status,verified_amount:(orders.find(o=>o.id===id)?.full_transfer??orders.find(o=>o.id===id)?.total),receipt_version:orders.find(o=>o.id===id)?.receipt_version},cookie);
 }

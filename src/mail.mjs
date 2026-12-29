@@ -83,10 +83,31 @@ async function deliver(env,row){
 }
 // A lease handles worker interruption. Stay inside Resend's 24-hour key window.
 const windowMs=23*3600000;
+// A checkout snapshot is immutable, but its fulfilment eligibility isn't. A
+// cancelled COD or cancelled verified transfer must not generate a new email
+// when an earlier send was delayed. An in-flight provider request cannot be recalled.
+const eligible=`(
+ (kind='cod' AND (
+  EXISTS(SELECT 1 FROM orders o WHERE o.id=order_notifications.reference AND o.demo=0 AND o.edition='classic' AND o.status!='cancelled')
+  OR EXISTS(SELECT 1 FROM cart_order_items i JOIN orders o ON o.id=i.order_id WHERE i.cart_id=order_notifications.reference AND o.demo=0 AND o.edition='classic' AND o.status!='cancelled')
+ ))
+ OR (kind='verified_transfer' AND EXISTS(SELECT 1 FROM orders o
+  WHERE o.id=order_notifications.payment_owner AND o.demo=0 AND o.edition='collector'
+  AND o.status IN ('confirmed','shipped','delivered')))
+)`;
+async function suppressIneligible(env,ref=null){
+ // Mark pending notifications as not sent rather than adding a new D1 state.
+ const suffix=ref===null?'':' AND reference=?';
+ const statement=env.DB.prepare(`UPDATE order_notifications SET state='failed',accepted=NULL
+  WHERE state='queued' AND NOT ${eligible}${suffix}`);
+ if(ref===null)await statement.run();else await statement.bind(ref).run();
+}
 export async function dispatch(env,ref,send=deliver,now=Date.now()){
  if(!enabled(env))return;
+ await suppressIneligible(env,ref);
  const row=await env.DB.prepare(`UPDATE order_notifications SET state='sending',attempts=attempts+1,due=?
   WHERE reference=? AND (state='queued' OR (state='sending' AND ?='resend'))
+  AND ${eligible}
   AND coalesce(json_extract(snapshot,'$.provider'),'resend')=?
   AND coalesce(json_extract(snapshot,'$.sender'),?)=? AND due<=? AND created>? AND attempts<4
   RETURNING reference,kind,email,snapshot,attempts`).bind(now+120000,ref,env.ORDER_EMAIL_PROVIDER,env.ORDER_EMAIL_PROVIDER,env.ORDER_EMAIL_FROM,env.ORDER_EMAIL_FROM,now,now-windowMs).first();
@@ -103,6 +124,7 @@ export async function drain(env,send=deliver,now=Date.now()){
  await env.DB.prepare("UPDATE order_notifications SET state='failed' WHERE state IN ('queued','sending') AND due<=? AND (created<=? OR attempts>=4 OR (state='sending' AND json_extract(snapshot,'$.provider')='gmail'))")
   .bind(now,now-windowMs).run();
  if(!enabled(env))return;
+ await suppressIneligible(env);
  const {results}=await env.DB.prepare("SELECT reference FROM order_notifications WHERE state IN ('queued','sending') AND due<=? AND coalesce(json_extract(snapshot,'$.provider'),'resend')=? AND coalesce(json_extract(snapshot,'$.sender'),?)=? ORDER BY due LIMIT 12").bind(now,env.ORDER_EMAIL_PROVIDER,env.ORDER_EMAIL_FROM,env.ORDER_EMAIL_FROM).all();
  for(const row of results)await dispatch(env,row.reference,send,now);
 }

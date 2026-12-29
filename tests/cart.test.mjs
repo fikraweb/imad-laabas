@@ -654,3 +654,35 @@ test('notification snapshots preserve unit prices captured at checkout',async()=
  assert.deepEqual(snap.items,[['classic',2,8500]]);
  assert.equal(snap.total,20500);
 });
+
+test('delayed confirmation is suppressed when the order was cancelled before sending',async()=>{
+ for(const mode of ['cod','bank']){
+  const {env,req,create,cookie,notices}=await storeForEmail();
+  const response=await create(mode==='cod'?codCart():{...mixed(),expected_transfer:76000});
+  assert.equal(response.status,201);
+  const id=response.data.orders.find(o=>o.edition===(mode==='cod'?'classic':'collector')).id;
+  if(mode==='bank')assert.equal((await decision(req,cookie,id,'confirmed')).status,200);
+  await drain(env,async()=> 'retry');
+  assert.equal(notices()[0].state,'queued');
+  assert.equal((await decision(req,cookie,id,'cancelled')).status,200);
+  let sent=0;const send=async()=>{sent++;return 'accepted'};
+  await dispatch(env,response.data.id,send,notices()[0].due);
+  await drain(env,send,notices()[0].due);
+  assert.equal(sent,0);assert.equal(notices()[0].state,'failed');assert.equal(notices()[0].attempts,1);
+ }
+});
+test('collector only cannot be confirmed with a missing or wrong verified amount',async()=>{
+ const {req,env,create,cookie,notices}=await storeForEmail();
+ const data={...mixed(),items:[mixed().items[1]],expected_total:59000,expected_transfer:59000};
+ const order=await create(data);
+ assert.equal(order.status,201);
+ const id=order.data.orders[0].id;
+ const row=(await req('/api/admin/orders','GET',undefined,cookie)).data.orders.find(o=>o.id===id);
+ for(const verified_amount of [undefined,0,58999,59001]){
+  assert.equal((await req('/api/admin/status','POST',{id,status:'confirmed',receipt_version:row.receipt_version,verified_amount},cookie)).status,409);
+  assert.equal(notices()[0].state,'waiting');
+ }
+ assert.equal((await decision(req,cookie,id,'confirmed')).status,200);
+ assert.equal(notices()[0].state,'queued');
+ let sent=0;await drain(env,async()=>{sent++;return 'accepted'});assert.equal(sent,1);
+});

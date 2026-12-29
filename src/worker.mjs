@@ -297,11 +297,12 @@ async function downloadReceipt(env,id){
  return new Response(new Uint8Array(r.contents),{headers:{...headers,'content-type':r.mime,'content-disposition':'attachment; filename="receipt-'+id+'.'+ext+'"','content-length':String(r.bytes),'content-security-policy':"default-src 'none'; sandbox",'cache-control':'private, no-store'}});
 }
 const allowed={new:['confirmed','cancelled'],awaiting_transfer:['cancelled'],transfer_submitted:['confirmed','awaiting_transfer','cancelled'],confirmed:['shipped','cancelled'],shipped:['delivered'],delivered:[],cancelled:[]};
-async function updateStatus(env,b){const id=text(b.id,40),status=text(b.status,30);const r=await env.DB.prepare('SELECT status,edition FROM orders WHERE id=? AND demo=?').bind(id,demo(env)?1:0).first();if(!r)fail('الطلب غير موجود.',404);const group=await fullPayment(env,id);
+async function updateStatus(env,b){const id=text(b.id,40),status=text(b.status,30);const r=await env.DB.prepare('SELECT status,edition,total FROM orders WHERE id=? AND demo=?').bind(id,demo(env)?1:0).first();if(!r)fail('الطلب غير موجود.',404);const group=await fullPayment(env,id);
  if(group&&id!==group.payment_owner)fail('تُدار السلة كاملة من نسخة الكاتب.',409);
  if(!allowed[r.status]?.includes(status))fail('هذا الانتقال غير مسموح به.');if(r.edition==='collector'&&['transfer_submitted','awaiting_transfer'].includes(r.status)){
  if(!await reviewReady(env))fail('سجل المراجعة غير متاح.',503);
  if(status==='confirmed'&&(typeof b.receipt_version!=='string'||!b.receipt_version))fail('راجع صورة الإثبات أولاً.',409);
+ if(status==='confirmed'&&b.verified_amount!==(group?.full_transfer??r.total))fail('يجب مطابقة كامل مبلغ التحويل.',409);
 }
 if(group){
   if(status==='confirmed'&&b.verified_amount!==group.full_transfer)fail('يجب مطابقة كامل مبلغ التحويل.',409);
