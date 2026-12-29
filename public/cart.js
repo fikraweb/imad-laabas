@@ -127,7 +127,7 @@ export function installCart({copyNames,api,notify,money,openTrack,renderBank,mak
   revision++;proof=null;uploading=false;bankSnapshot='';quoted=0;
   if(proofURL)URL.revokeObjectURL(proofURL);
   proofURL='';$('#proof-image').removeAttribute('src');$('#proof-figure').hidden=true;
-  $('#proof-file').value='';$('#proof-status').textContent='';$('#transfer-account').replaceChildren();
+  $('#proof-file').value='';$('#proof-status').textContent='';codeVersion++;$('#transfer-account').replaceChildren();
  }
  function syncProof(){
   const test=publicDemo||config()?.preview;
@@ -161,32 +161,56 @@ export function installCart({copyNames,api,notify,money,openTrack,renderBank,mak
   data.expected_transfer=sum().transfer;
   return data;
  }
- function documentView(account,src,test){
-  const open=button(test?'تكبير الرمز التجريبي':'تكبير الصورة ومسح الرمز',()=>{
-   const dialog=document.createElement('dialog'),image=new Image();
-   dialog.className='transfer-view';dialog.setAttribute('aria-label',open.textContent);
-   image.alt=test?'رمز تجريبي غير صالح للدفع':'وثيقة الحساب الأصلية';
+ let codeVersion=0;
+ async function documentView(account,src,test,current){
+  const image=new Image();
+  image.src=src;
+  await Promise.all([image.decode(),import('./vendor/jsQR.js')]);
+  if(current!==codeVersion||step!==3||!cartDialog.open)return;
+  const canvas=document.createElement('canvas');
+  canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(image,0,0);
+  function decode(c){
+   const {data}=c.getContext('2d').getImageData(0,0,c.width,c.height);
+   return window.jsQR(data,c.width,c.height,{inversionAttempts:'dontInvert'});
+  }
+  const original=decode(canvas);
+  if(!original?.binaryData.length)throw Error();
+  const {topLeftCorner,topRightCorner,bottomLeftCorner,bottomRightCorner}=original.location;
+  const points=[topLeftCorner,topRightCorner,bottomLeftCorner,bottomRightCorner];
+  const bound=(k,fn)=>fn(...points.map(p=>p[k]));
+  const x=Math.floor(bound('x',Math.min)),y=Math.floor(bound('y',Math.min));
+  const w=Math.ceil(bound('x',Math.max))-x,h=Math.ceil(bound('y',Math.max))-y;
+  if(Math.abs(w-h)>Math.max(w,h)*.06||Math.abs(topLeftCorner.y-topRightCorner.y)>w*.04)throw Error();
+  // Keep original modules. At least five white modules on each side.
+  const side=Math.max(w,h),margin=Math.ceil(side*5/(17+4*original.version));
+  const qr=document.createElement('canvas');
+  qr.width=qr.height=side+2*margin;
+  const out=qr.getContext('2d',{willReadFrequently:true});
+  out.fillStyle='white';out.fillRect(0,0,qr.width,qr.height);
+  out.drawImage(canvas,x,y,w,h,margin,margin,w,h);
+  canvas.width=0;
+  const result=decode(qr);
+  if(result?.binaryData.length!==original.binaryData.length||
+     !original.binaryData.every((v,i)=>result.binaryData[i]===v))throw Error();
+  const label=test?'تكبير الرمز التجريبي':'تكبير رمز الحساب';
+  const open=button(label,()=>{
+   const dialog=document.createElement('dialog');
+   dialog.className='transfer-view';dialog.setAttribute('aria-label',label);
    const close=button('إغلاق',()=>dialog.close(),'cart-secondary');
-   dialog.append(close,image);
-   // Preserve source pixels when enlarging the code on this document layout.
-   image.onload=()=>{
-    if(test||image.naturalWidth!==1284||image.naturalHeight!==836)return;
-    const qr=document.createElement('canvas');qr.width=qr.height=324;
-    qr.getContext('2d').drawImage(image,480,169,324,324,0,0,324,324);
-    qr.hidden=true;qr.setAttribute('role','img');qr.setAttribute('aria-label','رمز الحساب الأصلي');
-    const toggle=button('تكبير الرمز',()=>{
-     qr.hidden=!qr.hidden;image.hidden=!qr.hidden;
-     toggle.textContent=qr.hidden?'تكبير الرمز':'عرض الوثيقة كاملة';
-    });
-    dialog.insertBefore(toggle,image);dialog.append(qr);
-   };
-   image.src=src;
-   dialog.addEventListener('close',()=>{dialog.remove();if(open.isConnected)open.focus()},{once:true});
+   dialog.append(close,qr);
+   dialog.addEventListener('close',()=>{dialog.remove();if(open.isConnected){open.prepend(qr);open.focus()}},{once:true});
    dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
    account.append(dialog);dialog.showModal();
   },'transfer-zoom');
-  const thumb=new Image();thumb.src=src;thumb.alt='';
-  open.prepend(thumb);account.append(open);
+  qr.setAttribute('aria-hidden','true');open.prepend(qr);account.append(open);
+ }
+ function showCode(account,src,test){
+  const current=++codeVersion;
+  documentView(account,src,test,current).catch(()=>{
+   if(step===3&&codeVersion===current&&cartDialog.open)account.append(el('p',test?'تعذر عرض الرمز التجريبي.':'تعذّر التحقق من الرمز. استخدم رقم الحساب أعلاه.'));
+  });
  }
  async function payment(){
   const {transfer,cod}=sum();
@@ -199,7 +223,7 @@ export function installCart({copyNames,api,notify,money,openTrack,renderBank,mak
   if(publicDemo||config()?.preview){
    account.append(el('p','تجربة فقط. لا تحوّل أي مبلغ. لا توجد بيانات بنكية في المعاينة.'));
    account.append(makeCopyButton('نسخ نص تجريبي','DEMO ONLY - NO PAYMENT'));
-   documentView(account,'/assets/demo-transfer.png',true);
+   showCode(account,'/assets/demo-transfer.png',true);
    syncProof();return;
   }
   const current=++revision;
@@ -208,11 +232,11 @@ export function installCart({copyNames,api,notify,money,openTrack,renderBank,mak
   try{
    const {bank,snapshot,jpeg}=await api('/api/transfer-info',{method:'POST',body:JSON.stringify(checkoutData())});
    if(current!==revision)return;
-   if(!bank?.rib||!snapshot||!jpeg)throw Error('بيانات التحويل غير متاحة.');
+   if(!/^\d{24}$/.test(bank?.rib)||!snapshot||!jpeg)throw Error('بيانات التحويل غير متاحة.');
    if(old&&old!==snapshot){clearProof();quoted=transfer;$('#proof-status').textContent='تغيّرت بيانات البنك. تحقّق منها قبل المتابعة.'}
    bankSnapshot=snapshot;
    account.replaceChildren(renderBank(bank),makeCopyButton('نسخ رقم الحساب',bank.rib));
-   documentView(account,'data:image/jpeg;base64,'+jpeg,false);
+   showCode(account,'data:image/jpeg;base64,'+jpeg,false);
   }catch(err){
    if(current===revision)account.replaceChildren(el('p',err.message),button('إعادة المحاولة',payment,'cart-secondary'));
   }finally{if(current===revision)uploading=false;syncProof()}
@@ -228,7 +252,7 @@ export function installCart({copyNames,api,notify,money,openTrack,renderBank,mak
  function setStep(next,focus=true){
   if(busy)return;step=Math.max(0,Math.min(lastStep(),next));cartDialog.dataset.step=String(step);
   $('#cart-title').textContent=['اختر نسختك','التوصيل والإهداء','راجع طلبك','التحويل البنكي'][step];
-  if(step!==3){revision++;uploading=false;$('#transfer-account').replaceChildren()}
+  if(step!==3){revision++;uploading=false;codeVersion++;$('#transfer-account').replaceChildren()}
   if(step===1)renderGifts();if(step===2)review();if(step===3)payment();
   $$('[data-cart-step]').forEach(p=>p.hidden=Number(p.dataset.cartStep)!==step);
   $$('[data-cart-marker]').forEach(p=>{const n=Number(p.dataset.cartMarker);p.classList.toggle('done',n<step);if(n===step)p.setAttribute('aria-current','step');else p.removeAttribute('aria-current')});

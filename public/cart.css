@@ -158,11 +158,22 @@ html:has(#cart-dialog[open]){overflow:hidden}
 #transfer-account:not(:empty){display:grid;gap:10px;min-width:0}
 #transfer-account .bank-box{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .transfer-zoom{display:flex;align-items:center;justify-content:center;gap:16px;border:1px solid #b9cabf;background:#f5f7ef;color:#113e37;border-radius:12px;padding:9px;font:inherit;font-weight:700;cursor:zoom-in}
-.transfer-zoom img{width:28%;max-height:84px;object-fit:contain}
+.transfer-zoom canvas{width:min(54%,174px);height:auto;image-rendering:pixelated}
+#transfer-account .rib-line{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;container-type:inline-size}
+#transfer-account .rib-line bdi{display:block;direction:ltr;unicode-bidi:isolate;user-select:all;-webkit-user-select:all;cursor:text;font:600 clamp(15px,6.55cqi,22px)/1.7 monospace;white-space:normal;overflow-wrap:anywhere;text-align:center;color:#0c3732;background:#fff;border-radius:6px}
+#transfer-account .rib-line bdi:focus-visible{outline:2px solid #86530e}
+
 .transfer-view[open]{display:grid;gap:10px;max-width:96vw;width:900px;max-height:93dvh;border:0;padding:10px;background:#f6f6ed;border-radius:14px;margin:auto}
 .transfer-view::backdrop{background:#0a211fea}
-.transfer-view img{width:100%;max-height:78dvh;object-fit:contain;touch-action:pinch-zoom pan-x pan-y}
 .transfer-view button{min-height:44px}
 .transfer-zoom:focus-visible,.transfer-view button:focus-visible{outline:3px solid #86530e;outline-offset:2px}
 .transfer-view canvas{width:min(100%,65dvh);justify-self:center;image-rendering:pixelated}
 .transfer-view [hidden]{display:none!important}
+
+@media(max-height:720px) and (max-width:480px){
+ #transfer-account .bank-box{padding:7px 9px;gap:4px}
+ #transfer-account .bank-box>strong{display:none}
+ #transfer-account:not(:empty){gap:6px}
+ .transfer-zoom{padding:5px;gap:8px}
+ .transfer-zoom canvas{width:min(50%,136px)}
+}
