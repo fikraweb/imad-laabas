@@ -337,6 +337,10 @@ export function installCart({copyNames,api,notify,money,renderBank,makeCopyButto
   if(simulation)c.append(el('p','لم يُسجّل طلب أو يُحصّل أي مبلغ.'));
   c.append(el('p',(paidByBank?'مبلغ التحويل قيد المراجعة':'الدفع عند الاستلام')+' · '+money(amount.total)));
   if(!simulation){const ref=el('div',null,'confirmation-ref');ref.append(el('span','رقم الطلب'),el('bdi',result.id));c.append(ref)}
+  if(!simulation&&!form.elements.email.disabled){
+   const timing=paidByBank?'توقّع رسالة التأكيد بعد مراجعة التحويل واعتماده.':'توقّع رسالة تأكيد على بريدك الإلكتروني.';
+   c.append(el('p',timing+' إذا لم تجدها، تحقّق من البريد غير المرغوب فيه أو تبويب «العروض الترويجية».','mail-help'));
+  }
   c.append(button('العودة إلى الرواية',()=>cartDialog.close(),'button primary full'));
   c.scrollTop=0;cartDialog.scrollTop=0;h.focus({preventScroll:true});
  }

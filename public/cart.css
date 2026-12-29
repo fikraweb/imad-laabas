@@ -233,3 +233,5 @@ html:has(#cart-dialog[open]){overflow:hidden}
 .cart-review-box p{overflow-wrap:anywhere}
 
 #cart-form .buyer-email[hidden],#order-form label[hidden]{display:none}
+
+#cart-success .mail-help{font-size:14px;line-height:1.7;color:#48615b;text-wrap:pretty}

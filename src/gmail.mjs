@@ -8,12 +8,15 @@ export function configured(env){
   env.GMAIL_CLIENT_ID.endsWith('.apps.googleusercontent.com');
 }
 const encode=text=>btoa(String.fromCharCode(...new TextEncoder().encode(text)));
-function rawMessage(from,to,reply,ref,{subject,text,html}){
+export function rawMessage(from,to,reply,ref,{subject,text,html}){
  const boundary='imad_'+ref;
  const part=(kind,value)=>['--'+boundary,'Content-Type: text/'+kind+'; charset=UTF-8',
-  'Content-Transfer-Encoding: base64','',...encode(value).match(/.{1,76}/g)];
- const words=subject.match(/.{1,18}/gu).map(s=>'=?UTF-8?B?'+encode(s)+'?=').join('\r\n ');
- const mime=['From: '+from,'To: '+to,'Reply-To: '+reply,'Subject: '+words,
+  'Content-Transfer-Encoding: base64','',...encode(value.replace(/\r?\n/g,'\r\n')).match(/.{1,76}/g)];
+ const word=s=>'=?UTF-8?B?'+encode(s)+'?=';
+ const words=subject.match(/.{1,18}/gu).map(word).join('\r\n ');
+ const date=new Date().toUTCString().replace('GMT','+0000');
+ const mime=['From: '+word('الكاتب عماد لعباس')+'\r\n <'+from+'>','To: '+to,
+  'Reply-To: '+reply,'Date: '+date,'Subject: '+words,
   'Message-ID: <'+ref+'@gmail.com>','MIME-Version: 1.0',
   'Content-Type: multipart/alternative; boundary="'+boundary+'"','',
   ...part('plain',text),...part('html',html),'--'+boundary+'--',''].join('\r\n');

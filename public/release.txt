@@ -1,1 +1,1 @@
-V10.30 - Configurable transactional mail
+V10.31 - Arabic order confirmations

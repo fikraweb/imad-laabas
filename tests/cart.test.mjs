@@ -541,7 +541,7 @@ test('Gmail COD and verified bank mail only: immediate, scoped and private MIME'
  assert.deepEqual(Object.keys(log.tokens[0]).sort(),['client_id','client_secret','grant_type','refresh_token']);
  assert.equal(log.tokens[0].grant_type,'refresh_token');
  for(const [i,m] of log.sends.entries()){
-  assert.ok(m.startsWith('From: '+gmailSettings.ORDER_EMAIL_FROM+'\r\nTo: '+person.email+'\r\nReply-To: imad.laa.02@gmail.com\r\n'));
+  assert.ok(m.startsWith('From: =?UTF-8?B?')&&m.includes('\r\n <'+gmailSettings.ORDER_EMAIL_FROM+'>\r\nTo: '+person.email+'\r\nReply-To: imad.laa.02@gmail.com\r\n'));
   assert.match(m,/multipart\/alternative/);
   const parts=[...m.matchAll(/Encoding: base64\r\n\r\n([\s\S]+?)\r\n--/g)].map(x=>Buffer.from(x[1],'base64').toString());
   assert.equal(parts.length,2);
@@ -592,5 +592,40 @@ test('mail off or missing dedicated configuration: ignore addresses and accept c
   await drain(env);assert.equal(log.tokens.length,0);
   assert.ok(notices().every(n=>n.email==='no-mail'));
   assert.ok((await req('/api/admin/orders','GET',undefined,cookie)).data.orders.every(o=>!o.email));
+ }
+});
+
+import {rawMessage} from '../src/gmail.mjs';
+test('RFC 2047 sender and subject, date, stable ID, matching Arabic alternatives and no tracking',()=>{
+ const ref='IMAD-CART-ABCDEF123456';
+ for(const transfer of [true,false]){
+  const msg=confirmation(ref,{items:transfer?[['classic',1],['collector',1]]:[['classic',1]],shipping:3500,total:transfer?30500:12000,transfer});
+  const render=()=>Buffer.from(rawMessage('sender@example.test','buyer@example.test','reply@example.test',ref,msg),'base64url').toString();
+  const raw=render(),head=raw.split('\r\n\r\n')[0];
+  const decode=s=>[...s.matchAll(/=\?UTF-8\?B\?([^?]+)\?=/g)].map(([word,b])=>{
+   assert.ok(word.length<=75);return Buffer.from(b,'base64').toString()
+  }).join('');
+  const field=name=>{
+   const fields=head.replace(/\r\n /g,' ').split('\r\n').filter(h=>h.startsWith(name+': '));
+   assert.equal(fields.length,1);return fields[0].slice(name.length+2)
+  };
+  assert.equal(decode(field('From')),'الكاتب عماد لعباس');
+  assert.ok(field('From').endsWith(' <sender@example.test>'));
+  assert.equal(field('Reply-To'),'reply@example.test');
+  assert.equal(decode(field('Subject')),msg.subject);assert.ok(msg.subject.includes(ref));
+  assert.ok(Math.abs(Date.parse(field('Date'))-Date.now())<5000);
+  assert.equal(field('Message-ID'),'<'+ref+'@gmail.com>');
+  assert.ok(render().includes('Message-ID: '+field('Message-ID')));
+  assert.match(field('Content-Type'),/^multipart\/alternative/);
+  assert.ok(raw.split('\r\n').every(l=>l.length<=78));
+  const parts=[...raw.matchAll(/Encoding: base64\r\n\r\n([\s\S]+?)\r\n--/g)].map(m=>Buffer.from(m[1],'base64').toString());
+  assert.deepEqual(parts,[msg.text,msg.html.replace(/\r?\n/g,'\r\n')]);
+  for(const body of parts){
+   assert.ok(body.includes(ref)&&body.includes(transfer?'305 د.م.':'120 د.م.'));
+   assert.equal(body.split('35 د.م.').length,2);
+   assert.ok(body.includes('النسخة العادية')&&body.includes('العدد 1'));
+   assert.equal(body.includes('نسخة الكاتب'),transfer);
+   assert.doesNotMatch(body,/https?:|<img|<a |display:\s*none|attachment|RIB|QR/i);
+  }
  }
 });
