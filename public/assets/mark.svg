@@ -1,1 +1,6 @@
-<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 74 64' fill='none' ><path d='M7 44c11 2 17-2 21-16l-4 16c-2 8 1 11 6 9 9-4 17-19 24-32 8-15 10-16 12-12 2 6-7 17-20 29-7 6-8 13-3 14 7 1 13-1 21-9' stroke='#876426' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/><circle cx='31' cy='18' r='1.8' fill='#876426'/><path d='M9 59c20-7 36-7 58-3' stroke='#876426' stroke-width='1.3' stroke-linecap='round'/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Book and lake">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#173b3c"/>
+  <path d="M11 38c5-3 9-3 14 0s9 3 14 0 9-3 14 0M13 47c6-3 10-3 16 0s10 3 16 0" fill="none" stroke="#85b7b3" stroke-width="3" stroke-linecap="round"/>
+  <path d="M32 35c-6-5-12-7-20-6V14c9-1 15 1 20 6 5-5 11-7 20-6v15c-8-1-14 1-20 6Z" fill="#f4ead3" stroke="#d3ad63" stroke-width="2.7" stroke-linejoin="round"/>
+  <path d="M32 20v15" stroke="#ad8440" stroke-width="2.8" stroke-linecap="round"/>
+</svg>
