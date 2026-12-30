@@ -114,7 +114,7 @@ function recalc(){
 }
 function setOrderEdition(edition){
  if(!editionReady(edition)||orderSubmitting)return;selected=edition;orderForm.elements.edition.value=edition;orderForm.elements.quantity.max=String(maxQuantity());orderForm.elements.quantity.value=String(quantityValue());
- $('#order-cover').src=edition==='collector'?'/assets/edition-signed.svg':'/assets/edition-paper.svg';
+ $('#order-cover').src=edition==='collector'?'/assets/official-signed.webp':'/assets/official-paper.webp';
  $('#selected-edition').textContent=names[edition];
  $('#selected-payment').textContent=edition==='classic'?'الدفع عند الاستلام':'التحويل البنكي قبل الشحن';
  $('#payment-note').textContent=publicDemo?(edition==='classic'?'في البيع الحقيقي، تدفع المبلغ عند الاستلام. هذه تجربة فقط.':'في البيع الحقيقي، تظهر معلومات التحويل بعد التأكيد. لا تحول أي مبلغ أثناء التجربة.'):(edition==='classic'?'الدفع عند الاستلام: ادفع المجموع عند استلام طلبك.':'بعد التأكيد، تظهر معلومات التحويل وإرفاق الإثبات. لن يتم الشحن قبل التحقق من التحويل.');
@@ -289,5 +289,15 @@ if ('IntersectionObserver' in window) {
    delay += 85;
   }
  }, {rootMargin:'0px 0px -5% 0px'});
- $$('.edition-grid > article, .volumes').forEach(card => reveal.observe(card));
+ $$('.edition-grid > article').forEach(card => reveal.observe(card));
+}
+
+// Keep each volume's playhead when the reader leaves the gallery.
+const galleryVolumes = document.querySelector('.volumes');
+if (galleryVolumes && 'IntersectionObserver' in window) {
+ const volumeObserver = new IntersectionObserver(([entry]) => {
+  if (entry.isIntersecting) galleryVolumes.classList.add('shelved');
+  galleryVolumes.classList.toggle('on-stage', entry.isIntersecting);
+ });
+ volumeObserver.observe(galleryVolumes);
 }

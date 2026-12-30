@@ -5,7 +5,7 @@ import {prepareProof,sampleReceipt} from './proof.js';
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const editions=['collector','classic'];
-const artwork={collector:'/assets/edition-signed.svg',classic:'/assets/edition-paper.svg'};
+const artwork={collector:'/assets/official-signed.webp',classic:'/assets/official-paper.webp'};
 
 const contactFields=['name','phone','city','email','address'];
 const demoData={name:'اسم تجريبي',email:'reader@example.test',phone:'0600000000',city:'مدينة تجريبية',address:'عنوان تجريبي لا يستخدم للتوصيل'};

@@ -853,19 +853,70 @@ h2{font:700 clamp(36px,4vw,64px)/1.5 Ruqaa,Naskh}
 .cycle{padding:clamp(24px,4vw,54px) 4% 3rem;text-align:center;color:#193c39;background:linear-gradient(#eff3ec,#dae6df)}
 .cycle h2{font:700 clamp(21px,2vw,28px)/1.6 Naskh}
 .cycle p{max-width:580px;margin:6px auto 21px;font:400 clamp(16px,1.45vw,19px)/1.8 Naskh;text-wrap:balance}
-.volumes{margin:auto;list-style:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(6px,1.8vw,23px);max-width:750px;padding:clamp(14px,3vw,30px) clamp(10px,3vw,34px);background:linear-gradient(120deg,#c8d6cd,#e3e9df 50%,#bbcfc6);border-block:1px solid #98713560}
-.volumes li{position:relative;aspect-ratio:1349/2100;background:linear-gradient(90deg,#f0f1ee,#fff 5%,#fdfdfb 91%,#ebebe8 95%,white 97%);box-shadow:-1px 1px #cacbc6,-2px 2px #f6f5ed,-3px 4px 7px #19342930}
-.volumes img{display:block;width:100%;height:100%}
+/* Freestanding volumes. The contact shadow stays on the ground as the book lifts. */
+.volumes{
+ container-type:inline-size;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
+ gap:2.5%;align-items:end;list-style:none;max-width:1060px;width:97%;
+ margin:clamp(34px,4vw,60px) auto 0;padding:0 0 clamp(6px,1vw,12px);
+}
+.volumes li{position:relative;isolation:isolate}
+.volumes li:before{
+ content:"";position:absolute;inset:84% -12% -10% -25%;
+ background:radial-gradient(ellipse 41% 19% at 61% 61%,#09251e73,transparent),
+ radial-gradient(ellipse 50% 40% at 48% 49%,#2340394d,transparent);
+ transform:skewX(36deg);pointer-events:none;
+}
+.volume-body{
+ display:block;--yaw:-24deg;--depth:2.3cqw;
+ position:relative;aspect-ratio:1531/2382;transform-style:preserve-3d;
+ transform:rotateX(-10deg) rotateY(var(--yaw));transform-origin:center bottom;
+ background:linear-gradient(105deg,#f6f4eb,#fffefa 37%,#e8e7de);
+ border-radius:2% 4% 4% 2%;box-shadow:inset 0 0 0 1px #25484015;
+}
+.volume-body>i{position:absolute;inset:0 0 auto;height:var(--depth);transform-origin:top;transform:rotateX(-90deg);background:repeating-linear-gradient(#ede8d9 0 1px,#fffcf3 1px 2px);box-shadow:inset 0 0 1px #a38563}
+.volumes li:first-child .volume-body{--yaw:-16deg;scale:1.1;background:#dae3d8}
+.volume-body:before,.volume-body:after{content:"";position:absolute;inset:0;pointer-events:none}
+.volume-body:before{left:auto;width:var(--depth);transform-origin:right;transform:rotateY(-90deg);background:repeating-linear-gradient(90deg,#d8d3c6 0 1px,#b8b6ac 1px 2px);box-shadow:inset 2px 0 #f5f2e8,inset -2px 0 #edeadf}
+.volumes li:first-child .volume-body:before{background:#92aaa4 url('/assets/book-spine-108.webp') center/100% 100%;box-shadow:inset 0 0 4px #102e2b6b}
+.volume-body:after{background:linear-gradient(90deg,#34352020,transparent 6%,transparent 87%,#45372018 92%,#fff6 94%,#998f7e4a);border-radius:inherit;box-shadow:inset 0 1px #fff8,inset 0 -1px #6b63492e}
+.volumes img{display:block;width:100%;height:100%;border-radius:inherit}
 @media(prefers-reduced-motion:no-preference){
- .volumes.in-view li{animation:shelve .65s cubic-bezier(.18,.72,.18,1) backwards}
- .volumes.in-view li:nth-child(2){animation-delay:65ms}
- .volumes.in-view li:nth-child(3){animation-delay:130ms}
- .volumes.in-view li:nth-child(4){animation-delay:195ms}
- .volumes.in-view li:nth-child(5){animation-delay:260ms}
- .volumes.in-view li:nth-child(6){animation-delay:325ms}
- .volumes.in-view li:nth-child(7){animation-delay:390ms}
+ .edition .product-book,.edition .button,.hero-actions .button{transition:scale .32s ease,translate .32s ease,transform .45s ease,filter .25s ease}
+ .edition .button:active,.hero-actions .button:active{scale:.97}
+ @media(hover:hover) and (pointer:fine){
+ .volume-body{transition:transform .45s ease}
+ .volumes li:hover .volume-body{transform:translateY(-4%) rotateX(-6deg) rotateY(-10deg)}
+ .edition:hover .product-book{scale:1.035}
+ .edition .button:hover,.hero-actions .button:hover{translate:0 -2px}
+ }
+}
 
- @keyframes shelve{from{opacity:0;transform:translateY(12px) rotate(-2deg)}}
+@media(prefers-reduced-motion:no-preference){
+
+ .volumes.shelved li{--delay:calc(var(--index,0) * 125ms)}
+ .volumes.shelved li:before{animation:ground-volume .8s ease-out var(--delay) backwards}
+ @keyframes ground-volume{from{opacity:0}to{opacity:1}}
+ .volumes.shelved .volume-body{
+  animation:shelve 950ms cubic-bezier(.2,.7,.24,1) var(--delay) backwards,
+   drift-volume var(--tempo,4.6s) ease-in-out calc(950ms + var(--delay) * 3) infinite;
+ }
+ .volumes.shelved:not(.on-stage) li:before,.volumes.shelved:not(.on-stage) .volume-body{animation-play-state:paused}
+ .volumes li:nth-child(2){--index:1;--tempo:5.3s}
+ .volumes li:nth-child(3){--index:2;--tempo:4.9s}
+ .volumes li:nth-child(4){--index:3;--tempo:5.6s}
+ .volumes li:nth-child(5){--index:4;--tempo:4.7s}
+ .volumes li:nth-child(6){--index:5;--tempo:5.2s}
+ .volumes li:nth-child(7){--index:6;--tempo:5s}
+ @keyframes shelve{
+  0%{opacity:0;transform:translate3d(0,3%,-5cqw) rotateY(-48deg)}
+  60%{opacity:1;transform:translate3d(0,-7%,1cqw) rotateX(-6deg) rotateY(-10deg)}
+  100%{transform:rotateX(-10deg) rotateY(var(--yaw))}
+ }
+ @keyframes drift-volume{
+  0%,100%{translate:0 0;rotate:y 0deg}
+  50%{translate:0 -4%;rotate:y 6deg}
+ }
+
 }
 
 .footer-reach{flex-basis:100%;min-width:0}

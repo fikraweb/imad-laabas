@@ -4,9 +4,9 @@ const caption=document.querySelector('#gallery-caption');
 const titles=['classic','collector','both'];
 const tabs=[...dialog.querySelectorAll('[data-photo]')];
 const photos={
- classic:{src:'/assets/book-classic.webp',width:1349,height:2100,alt:'الغلاف الأمامي للنسخة العادية',caption:'الغلاف الأمامي للنسخة العادية'},
- collector:{src:'/assets/book-gold-dots.svg',width:900,height:1401,alt:'الغلاف الأمامي لنسخة الكاتب بالطابع الذهبي',caption:'الغلاف الأمامي لنسخة الكاتب'},
- both:{src:'/assets/editions.webp',width:1600,height:1234,alt:'غلافا النسخة العادية ونسخة الكاتب جنبًا إلى جنب',caption:'مقارنة الغلافين'}
+ classic:{src:'/assets/official-paper.webp',width:1531,height:2382,alt:'الغلاف الأمامي للنسخة العادية',caption:'الغلاف الأمامي للنسخة العادية'},
+ collector:{src:'/assets/official-signed.webp',width:1531,height:2382,alt:'الغلاف الأمامي لنسخة الكاتب بالطابع الذهبي',caption:'الغلاف الأمامي لنسخة الكاتب'},
+ both:{src:'/assets/official-pair.webp',width:1600,height:1234,alt:'غلافا النسخة العادية ونسخة الكاتب جنبًا إلى جنب',caption:'مقارنة الغلافين'}
 };
 let current=0,gesture=null;
 function display(photo){
