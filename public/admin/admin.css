@@ -387,3 +387,85 @@ input::placeholder{color:#7b8b82}
   .admin-sidebar,.admin-sidebar *,.admin-content>section,.admin-v4 .button.primary,#refresh,.header-cta,.inspect {animation:none!important;transition:none!important}
   .admin-v4 .button.primary:active,.admin-v4 .button.primary:hover,#refresh:active,#refresh:hover,.header-cta:hover,.header-cta:active,.inspect:active,.inspect:hover,.sidebar-site:hover svg,.admin-sidebar .admin-tabs button:hover svg {transform:none!important}
 }
+
+/* Order workspace */
+.admin-v4{background:#f2f4f1;color:#193833;font-variant-numeric:tabular-nums}
+#dashboard .stats{gap:12px;background:none;border:0;padding:0;box-shadow:none}
+#dashboard .stat-card{background:white;border:1px solid #d7e1dc;border-radius:14px;padding:16px;color:#46635d;display:grid;gap:6px}
+#dashboard .stat-card strong{color:#114e46;font:600 30px Arial}
+#dashboard .stat-card[data-metric=count]{background:#103f39;color:#e0eee8;border-color:#103f39}
+#dashboard .stat-card span{color:inherit;font-size:14px}
+#dashboard [data-metric=count] strong{color:white}
+#dashboard .stat-card span::before{opacity:1}
+#dashboard [data-metric=transfers]{background:#fff6df;border-color:#e8d7b2;color:#73460d}
+#dashboard [data-metric=transfers] strong{color:#754715}
+#orders-panel{background:white;padding:18px;border:1px solid #dae3df;border-radius:18px;margin-block:20px}
+#dashboard .filter-row{grid-template-columns:1.6fr repeat(3,minmax(0,1fr));max-width:none}
+.filter-row input,.filter-row select,#ticket select{min-width:0;width:100%;background:#f8faf9;border:1px solid #c6d5cf;border-radius:9px;min-height:44px}
+#orders table{border-collapse:separate;border-spacing:0}
+#orders th{background:#eaf0ed;color:#33554d;padding:12px 8px;font-weight:600}
+#orders td{padding:16px 8px;color:#253f39;vertical-align:middle;overflow-wrap:anywhere}
+#orders .number bdi{font:600 13px monospace;direction:ltr}
+#orders .sum strong,.overview bdi{font-size:17px;color:#0b554b}
+#orders .copies div{white-space:nowrap}
+#orders .state .badge,.order-card .badge{display:inline-block;line-height:1.65;font-size:13px;white-space:normal;padding:5px 10px;border-radius:9px}
+.badge[data-status=transfer_submitted]{background:#fff0cb;color:#734106}
+.row-actions,.overview,.print-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.overview,.print-tools{justify-content:space-between}
+.overview{margin:16px;padding:14px 18px;border-radius:14px;background:#e4f0ec}
+.overview bdi{display:block;font-weight:700}
+.admin-v4 :is(.inspect,.printer,#ticket-close,#print-now,#dismiss,#refresh){display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:600;padding:7px 12px;background:#10594f;color:white;border:1px solid transparent;border-radius:9px;text-decoration:none;white-space:nowrap}
+.admin-v4 :is(.printer,#dismiss,#ticket-close){background:white;border-color:#afc6be;color:#15483e}
+.admin-v4 :is(.printer,.inspect,#refresh,#ticket button,#dismiss):hover{background:#163d36;color:white}
+.admin-v4 :focus-visible{outline:3px solid #b27219;outline-offset:3px}
+.admin-v4 button:disabled{opacity:.55;cursor:not-allowed}
+#order-sheet{background:#f0f3f0;width:min(740px,100%);max-height:94dvh}
+#sheet-body .order-card{border-radius:16px;border:1px solid #d9e3db;padding:20px;box-shadow:0 4px 16px #18382d08}
+.order-card .order-top{border-bottom:1px solid #dce5de;padding-bottom:14px;flex-wrap:wrap}
+.order-card .order-meta>div,.order-card .order-detail-grid>div{min-width:0}
+.order-card summary{color:#175849;padding:12px;cursor:pointer;background:#eff6f1;border-radius:9px}
+.order-card button{min-height:44px;white-space:normal}
+@media(min-width:1201px){#orders .actions{width:212px}#orders .row-actions{flex-wrap:nowrap}}
+@media(max-width:1200px){
+ #orders-panel{display:flex;flex-direction:column;gap:12px;padding:12px;background:none;border:0;padding-inline:0}
+ #orders table{display:block;border:0;background:none;box-shadow:none}
+ #orders thead{display:none}
+ #orders tbody{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:14px}
+ #orders tbody tr{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px 8px;padding:16px;border:1px solid #cfddd7;border-radius:15px;background:#fff;box-shadow:0 4px 12px #203a3206}
+ #orders td{display:block;padding:0;border:none;min-width:0}
+ #orders .client{grid-area:1/1}#orders .number{grid-area:2/1}#orders .copies{grid-area:1/2}#orders .method{grid-area:2/2}#orders .state{grid-area:3/1}#orders .sum{grid-area:3/2;align-self:center;text-align:end}
+ #orders .actions{grid-area:4/1/5/3;justify-self:stretch;border-top:1px solid #e3eae6;padding-top:12px}
+ #orders .row-actions>*{flex:1 0 auto;width:auto}
+}
+@media(max-width:650px){
+ #dashboard .filter-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #dashboard .filter-row label:first-child{grid-column:auto}
+ #dashboard .stat-card{padding:10px;font-size:13px}
+ #sheet-body .order-card,.overview{padding:12px;margin:9px}
+ #orders tbody tr{padding:13px}
+ .row-actions button{padding-inline:8px}
+}
+#ticket{width:min(440px,96vw);max-height:92dvh;margin:auto;padding:12px;background:#eff3ef;color:#153932;border:0;border-radius:16px;overflow:auto}
+#ticket::backdrop{background:#0a241ec2}
+.print-tools{padding:8px}
+.print-tools h2{font-size:19px;margin:0}
+.print-tools label{display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap}
+#slip{direction:rtl;margin:auto;width:72mm;max-width:100%;background:#fff;color:#101c19;font:14px/1.6 Arial,sans-serif;padding:3mm;box-sizing:border-box;overflow-wrap:anywhere}
+#slip:empty{display:none}
+#slip[data-size="58"]{width:50mm;font-size:13px;padding:1mm}
+#slip[data-size="a4"]{width:150mm;font-size:16px}
+#slip h2,#slip p{text-align:center;margin:0}
+#slip p{border-bottom:1px solid;padding-bottom:6px;margin-bottom:6px}
+#slip div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 6px;padding:3px 0;break-inside:avoid}
+#slip bdi{font-weight:bold;max-width:100%;min-width:0}
+#slip .line,#slip .grand{margin-top:5px;padding-top:6px;border-top:1px dashed;font-weight:bold}
+#slip .grand{border-top:2px solid;font-size:1.08em}
+@media print{
+ @page{margin:2mm}
+ html,body.admin-v4{display:block!important;background:white!important;padding:0!important;margin:0!important;overflow:visible!important;height:auto!important}
+ body.admin-v4 > :not(#ticket),#ticket .print-tools,#ticket-msg{display:none!important}
+ #ticket[open]{position:static!important;display:block!important;width:100%;height:auto;max-width:none;max-height:none;padding:0;margin:0;overflow:visible;border-radius:0;box-shadow:none;background:white}
+ #ticket::backdrop{display:none}
+ #slip{color:black}
+ #slip[data-size="a4"]{margin:12mm auto;border:1px solid;padding:10mm}
+}

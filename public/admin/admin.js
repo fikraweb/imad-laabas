@@ -1,3 +1,4 @@
+import {ticketRows} from './ticket.js';
 import {prepareProof} from '/proof.js';
 import {fields,defaults} from '../editorial.js';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -19,7 +20,7 @@ docInput.onchange=async()=>{
  reader.onload=()=>{if(docInput.files[0]===file){docCheck.src=reader.result;docCheck.hidden=false;$('#document-state').textContent='تحقق من تطابق الرقم والاسم والرمز قبل الحفظ.'}};
  reader.readAsDataURL(file);
 };
-function showLogin(){$('#orders-error').textContent='';$('#search').value='';$('#status-filter').selectedIndex=0;$('#edition-filter').selectedIndex=0;$("#order-sheet").close();$("#sheet-body").replaceChildren();$("#stats").replaceChildren();resetDocument();$$('.admin-proof img').forEach(i=>i.removeAttribute('src'));$('#editor-form').hidden=true;$('#editor-fields').replaceChildren();$('#settings-form').reset();$('#orders').replaceChildren();rows=[];$('#login').hidden=false;$('#dashboard').hidden=true;$('#login-form').reset()}
+function showLogin(){$('#ticket').close();$('#slip').replaceChildren();$('#sort').selectedIndex=0;$('#orders-error').textContent='';$('#search').value='';$('#status-filter').selectedIndex=0;$('#edition-filter').selectedIndex=0;$("#order-sheet").close();$("#sheet-body").replaceChildren();$("#stats").replaceChildren();resetDocument();$$('.admin-proof img').forEach(i=>i.removeAttribute('src'));$('#editor-form').hidden=true;$('#editor-fields').replaceChildren();$('#settings-form').reset();$('#orders').replaceChildren();rows=[];$('#login').hidden=false;$('#dashboard').hidden=true;$('#login-form').reset()}
 function showDashboard(){$('[data-tab=orders]').click();$('#login').hidden=true;$('#dashboard').hidden=false;$('#admin-preview').hidden=!preview}
 function updateStoreBadge(enabled){const badge=$('#store-badge');badge.classList.toggle('open',Boolean(enabled));badge.textContent=enabled?'الطلبات مفعّلة':'الطلبات غير مفعّلة'}
 async function loadSettings(){const data=await api('settings');$('#document-state').textContent=data.settings.documentRevision?'تم حفظ صورة خاصة.':'لم تُربط صورة بالحساب.';preview=data.preview;const f=$('#settings-form'),s=data.settings;
@@ -37,6 +38,7 @@ function info(label,value){const box=el('div');box.append(el('span',label),el('b
 const sheet=$('#order-sheet');
 $('#dismiss').onclick=()=>sheet.close();
 sheet.onclose=()=>{$('#sheet-body').replaceChildren();$('#sheet-error').textContent=''};
+$('#sort').onchange=render;
 function render(){
  const q=$('#search').value.trim().toLowerCase(),status=$('#status-filter').value,edition=$('#edition-filter').value;
  const groups=new Map();
@@ -48,12 +50,16 @@ function render(){
  const matches=[...groups].filter(([,items])=>items.some(o=>
   (!status||o.status===status)&&(!edition||o.edition===edition)&&
   (!q||[o.id,o.cart_id,o.name,o.phone,o.city].some(v=>String(v||'').toLowerCase().includes(q)))));
+ const sort=$('#sort').value;
+ const total=items=>items.reduce((n,o)=>n+o.total,0);
+ if(sort==='old')matches.reverse();
+ if(sort==='high'||sort==='low')matches.sort((a,b)=>(total(a[1])-total(b[1]))*(sort==='high'?-1:1));
  $('#result-count').textContent='عدد الطلبات المعروضة '+matches.length+(rows.length>=500?' · أحدث 500 سجل مع كامل السلال':'');
  const list=$('#orders');list.replaceChildren();
  if(!matches.length){list.append(el('p',rows.length?'لا توجد نتائج مطابقة.':'لا توجد طلبات بعد.','empty'));return}
  const table=el('table'),head=table.createTHead().insertRow(),body=table.createTBody();
  table.setAttribute('aria-label','سجل الطلبات');
- for(const title of ['الطلب','العميل','النسخ','طريقة الدفع','المجموع','الحالة','التفاصيل']){
+ for(const title of ['الطلب','العميل','النسخ','طريقة الدفع','المجموع','الحالة','الإجراءات']){
   const th=el('th',title);th.scope='col';head.append(th);
  }
  for(const [id,items] of matches){
@@ -77,12 +83,15 @@ function render(){
   const open=el('button','التفاصيل','inspect');
   open.setAttribute('aria-label','تفاصيل طلب '+first.name+' '+id);
   open.onclick=()=>{renderDetails(items);sheet.showModal();sheet.scrollTop=0;$('#dismiss').focus()};
-  cell('actions').append(open);
+  const actions=el('div',null,'row-actions');actions.append(open,printer(id));cell('actions').append(actions);
  }
  list.append(table);
 }
 function renderDetails(items){
  const list=$('#sheet-body');list.replaceChildren();
+ const strip=el('div',null,'overview');
+ strip.append(info('إجمالي الطلب',money(items.reduce((v,o)=>v+o.total,0))),printer(items[0].cart_id||items[0].id));
+ list.append(strip);
  const filtered=[...items].sort((a,b)=>Number(b.edition==='collector')-Number(a.edition==='collector'));
 for(const o of filtered){const card=el('article',null,'order-card'),top=el('div',null,'order-top'),heading=el('div');heading.append(el('h3',o.name),el('bdi',o.id));if(o.cart_id)heading.append(el('span','طلب سلة واحد / '+o.cart_id,'order-date cart-admin-group'));const date=new Date(o.created_at);if(!Number.isNaN(date.valueOf()))heading.append(el('span',new Intl.DateTimeFormat('ar-MA',{dateStyle:'medium',timeStyle:'short'}).format(date),'order-date'));const badge=el('span',labels[o.status]||o.status,'badge');badge.dataset.status=o.status;top.append(heading,badge);const meta=el('div',null,'order-meta');meta.append(info('النسخة',editions[o.edition]),info('الهاتف',o.phone),info('المدينة',o.city),info('الكمية',String(o.quantity)),info('ثمن النسخة',money(o.price)),info('التوصيل لهذا الجزء',money(o.shipping)),info(o.full_transfer?'قيمة هذا الجزء':'المجموع',money(o.total)));const detail=el('details',null,'order-detail'),detailGrid=el('div',null,'order-detail-grid');detailGrid.append(info('لمن النسخة؟',o.recipient==='gift'?'هدية لشخص آخر':o.recipient==='self'?'لصاحب الطلب':'—'),info('اسم الإهداء',o.dedication||'—'),...(o.email?[info('البريد الإلكتروني',o.email),info('رسالة التأكيد',({preview:'معاينة فقط',waiting:'بانتظار اعتماد التحويل',unconfigured:'غير مهيأة',queued:'في الانتظار',sending:'قيد الإرسال',accepted:'قبلها مزود البريد',failed:'تعذر تأكيد الإرسال'})[o.email_state]||'—')]:[]),info('العنوان',o.address),info('طريقة الدفع',o.full_transfer?'تحويل كامل السلة · '+money(o.full_transfer):o.edition==='classic'?'عند الاستلام':'تحويل بنكي'),info('مرجع التحويل',o.reference),info('ملاحظة',o.note));if(Array.isArray(o.copies)){const copies=el('div',null,'cart-admin-copies');copies.append(el('strong','الإهداء لكل نسخة'));o.copies.forEach((item,i)=>copies.append(preparation(o,i,item)));detailGrid.append(copies)}detail.append(el('summary','تفاصيل التوصيل والدفع'),detailGrid);card.append(top,meta,detail);if(o.full_transfer)card.append(el('p','تحويل واحد للسلة كاملة: '+money(o.full_transfer)+' · لا تحصيل عند التسليم.','subnote'));
 paymentReview(o,card);
@@ -233,3 +242,35 @@ function paymentReview(o,card){
  };
  box.append(message,view,link,image);card.append(box);
 }
+
+const ticket=$('#ticket'),slip=$('#slip'),printNow=$('#print-now');
+let generation=0;
+function printer(id){
+ const button=el('button','طباعة التذكرة','printer');
+ button.type='button';
+ button.innerHTML='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9V3h12v6M6 18H2V9h20v9h-4M6 14h12v8H6zM17 11.5h2"/></svg>طباعة التذكرة';
+ button.setAttribute('aria-label','طباعة التذكرة '+id);
+ button.onclick=async()=>{
+  const seq=++generation;
+  slip.replaceChildren();printNow.disabled=true;
+  const msg=$('#ticket-msg');msg.textContent='جارٍ تحديث بيانات الطلب…';
+  ticket.showModal();ticket.scrollTop=0;
+  try{
+   const data=await api('orders');
+   if(!ticket.open||seq!==generation)return;
+   const items=data.orders.filter(o=>(o.cart_id||o.id)===id);
+   if(!items.length)throw Error();
+   slip.append(el('h2','الكاتب عماد لعباس'),el('p','تذكرة الطلب'));
+   for(const [key,value,cls] of ticketRows(items,editions,labels,money)){
+    const row=info(key,value);row.className=cls||'';slip.append(row);
+   }
+   msg.textContent='';printNow.disabled=false;
+  }catch{if(seq===generation)msg.textContent='تعذر تحديث الطلب. أغلق المعاينة وأعد المحاولة.'}
+ };
+ return button;
+}
+$('#paper').onchange=()=>slip.dataset.size=$('#paper').value;
+$('#paper').onchange();
+$('#ticket-close').onclick=()=>ticket.close();
+ticket.onclose=()=>{if(!ticket.open){generation++;slip.replaceChildren();printNow.disabled=true}};
+printNow.onclick=()=>{if(ticket.open&&!printNow.disabled)window.print()};
