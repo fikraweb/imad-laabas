@@ -747,3 +747,24 @@ test('recent order window never splits a mixed cart across the 500-row boundary'
  assert.equal(cart.length,2);assert.ok(cart.every(o=>o.full_transfer===76000));
  assert.equal(cart.find(o=>o.id===owner).reviews[0].decision,'accepted');
 });
+
+test('archive is private, terminal, grouped and never changes inventory or erases proof',async()=>{
+ const {req,db}=setup(),cookie=await login(req);
+ await req('/api/cart-orders','POST',mixed());
+ const orders=async()=> (await req('/api/admin/orders','GET',undefined,cookie)).data;
+ const rows=(await orders()).orders, id=rows[0].cart_id;
+ const archive=(auth,origin)=>req('/api/admin/archive','POST',{id},auth,origin);
+ assert.equal((await archive()).status,401);
+ assert.equal((await archive(cookie,'https://other.test')).status,403);
+ assert.equal((await archive(cookie)).status,409);
+ db.exec("UPDATE orders SET status='cancelled' WHERE edition='classic'");
+ assert.equal((await archive(cookie)).status,409);
+ db.exec("UPDATE orders SET status='cancelled'");
+ const snapshot=()=>['inventory','orders','payment_receipts'].map(t=>db.prepare('SELECT * FROM '+t).all());
+ const before=snapshot();
+ assert.equal((await archive(cookie)).status,200);
+ assert.equal((await archive(cookie)).status,409);
+ assert.deepEqual(snapshot(),before);
+ assert.equal((await orders()).orders.length,0);
+ assert.equal((await orders()).totals.count,0);
+});

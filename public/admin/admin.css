@@ -469,3 +469,66 @@ input::placeholder{color:#7b8b82}
  #slip{color:black}
  #slip[data-size="a4"]{margin:12mm auto;border:1px solid;padding:10mm}
 }
+
+html:has(dialog[open]){overflow:hidden;scrollbar-gutter:stable}
+dialog{overscroll-behavior:contain}
+#question{width:min(390px,94vw);margin:auto;padding:24px;border:0;border-radius:18px;color:#183c35}
+#question::backdrop{background:#0b2926a8}
+#question h2{font-size:21px;margin:0}
+#question p{line-height:1.9}
+#question button,.danger{background:white;color:#1d4b40;border:1px solid #adbbb6;font:inherit;min-height:44px;border-radius:10px;padding:6px 12px;cursor:pointer}
+.danger,#question #yes{color:#922b28;background:#fff5f3;border-color:#e2bcb6}
+.danger{display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:14px;font-weight:700}
+.danger:hover,#question #yes:hover{color:white;background:#902825}
+#orders .actions{width:auto}
+.row-actions{justify-content:flex-start}
+#order-sheet .sheet-head{background:#103e37;color:#fff;padding:16px 22px}
+#order-sheet .sheet-head h2{color:inherit}
+.recipient-info{padding:14px 20px;background:#fffaf0;border-inline-start:4px solid #af8751;margin:16px;border-radius:12px}
+.recipient-info h3,.recipient-info p{margin:0;line-height:1.8}
+.recipient-info bdi{font:600 18px Arial}
+#sheet-body .order-bottom{display:flex;flex-wrap:wrap;gap:10px}
+#sheet-body .order-bottom button{flex:1 1 135px}
+#sheet-body .order-bottom p{width:100%}
+#sheet-body .order-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr))}
+#notice:not(:empty){position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#123a35;color:white;padding:12px 22px;border-radius:14px;z-index:30}
+@media(prefers-reduced-motion:no-preference){
+ #question[open],#ticket[open],.recipient-info,.order-card{animation:lift-in .24s ease-out}
+ @keyframes lift-in{from{opacity:.25;transform:translateY(7px)}}
+}
+@media(max-width:650px){.recipient-info{margin:9px}.row-actions .remove{flex:0 0 auto}.overview{gap:6px}.overview .printer{padding-inline:8px}}
+#slip{padding:0;color:black;font:15px/1.4 Arial,sans-serif;border:2px solid black;overflow-wrap:anywhere}
+#slip[data-size=express]{width:94mm}
+#slip header{display:flex;align-items:center;justify-content:space-between;direction:ltr;background:#000;color:white;padding:10px;font-weight:bold;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+#slip header div{display:grid;gap:2px;padding:0}
+#slip header small{color:white;font-size:.68em;letter-spacing:.12em}
+#slip h2{font-size:1.16em}
+#slip>div{padding:6px 10px;border-block-start:1px solid black;margin:0}
+#slip .destination,#slip .grand{display:grid;text-align:center;justify-content:center;font-weight:bold;border-block-start:2px solid black}
+#slip .destination bdi,#slip .grand bdi{font-size:1.55em;line-height:1.25}
+#slip .phone bdi{direction:ltr;font-size:1.3em;letter-spacing:.03em}
+#slip .recipient bdi{font-size:1.18em}
+#slip .contents{border-top:2px solid}
+#slip .delivery{font-size:.9em}
+#slip[data-size="58"]{padding:0}
+#slip[data-size="58"] header{display:grid;justify-content:center;text-align:center;gap:4px}
+#slip[data-size="58"]>div{padding:5px}
+#slip:empty{border:none}
+@media print{
+ @page express{size:100mm 150mm;margin:2mm}
+ @page office{size:A4;margin:8mm}
+ #ticket[data-size=express]{page:express}
+ #ticket[data-size=a4]{page:office}
+ #ticket #slip[data-size=a4]{border:2px solid black;padding:0}
+ #ticket #slip[data-size=express]{font-size:16px;min-height:139mm;display:flex;flex-direction:column}
+ #ticket #slip[data-size=express]>div{flex:1;align-items:center}
+ #ticket #slip[data-size=express].dense{font-size:12px}
+ #ticket #slip[data-size=express]>div{padding:4px 8px}
+ html:has(dialog[open]){overflow:visible;scrollbar-gutter:auto}
+}
+
+#ticket .print-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+#ticket .print-tools label{flex-wrap:wrap}
+#ticket .print-tools select{font:inherit}
+@media print{#ticket .print-tools{display:none!important}#ticket #slip:empty{display:none}}
+@media(max-width:650px){#order-sheet[open]{height:100dvh;max-height:100dvh;width:100%;max-width:100%;margin:0}}

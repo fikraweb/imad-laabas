@@ -369,7 +369,7 @@ try{await env.DB.batch(statements)}catch(e){
 async function route(request,env,ctx){const url=new URL(request.url),path=url.pathname,method=request.method;if(path.startsWith('/api/')){
  if(['/api/orders/track','/api/orders/receipt','/api/orders/transfer'].includes(path))return json({error:'هذه الخدمة غير متاحة.'},410);
  if(method==='POST')ensureOrigin(request);requireDb(env);
-if(method==='POST'&&['/api/admin/status','/api/admin/settings','/api/cart-orders','/api/admin/receipt','/api/transfer-info'].includes(path)&&request.headers.get('origin')!==url.origin)fail('الطلب غير مسموح به.',403);
+if(method==='POST'&&['/api/admin/archive','/api/admin/status','/api/admin/settings','/api/cart-orders','/api/admin/receipt','/api/transfer-info'].includes(path)&&request.headers.get('origin')!==url.origin)fail('الطلب غير مسموح به.',403);
 if(path==='/api/transfer-info'&&method==='POST')return transferInfo(request,env);
 if(path==='/api/catalog'&&method==='GET')return json(await catalog(env));
 if(path==='/api/orders'&&method==='POST')return newOrder(request,env,ctx);
@@ -378,27 +378,44 @@ if(path==='/api/admin/login'&&method==='POST')return login(request,env);
 if(path==='/api/admin/logout'&&method==='POST')return json({ok:true},200,{'set-cookie':cookie(request,'',0)});
 if(path.startsWith('/api/admin/')){await auth(request,env);
 if(path==='/api/admin/receipt'&&method==='POST')return uploadReceipt(request,env);
-if(method==='POST'&&['/api/admin/content','/api/admin/preparation','/api/admin/settings'].includes(path)){
+if(method==='POST'&&['/api/admin/archive','/api/admin/content','/api/admin/preparation','/api/admin/settings'].includes(path)){
  if(request.headers.get('origin')!==url.origin||!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))fail('الطلب غير مسموح به.',403);
 }
 if(path==='/api/admin/content'&&['GET','POST'].includes(method))return editorial(request,env);
+if(path==='/api/admin/archive'&&method==='POST'){
+ const {id}=await body(request);
+ if(typeof id!=='string'||!id||id.length>100)fail('طلب غير صالح.',400);
+ const carts=await cartTablesReady(env);
+ // Lazy additive migration on first authenticated archive. Preserve orders, proofs and reservations.
+ await env.DB.prepare('CREATE TABLE IF NOT EXISTS order_archive (order_id TEXT PRIMARY KEY, archived_at TEXT NOT NULL)').run();
+ const group=carts?'LEFT JOIN cart_order_items i ON o.id=i.order_id':'';
+ const key=carts?'COALESCE(i.cart_id,o.id)':'o.id';
+ const result=await env.DB.prepare(`WITH members AS (SELECT o.id,o.status FROM orders o ${group} WHERE o.demo=? AND ${key}=?)
+ INSERT OR IGNORE INTO order_archive(order_id,archived_at)
+ SELECT id,? FROM members WHERE NOT EXISTS (SELECT 1 FROM members WHERE status NOT IN ('cancelled','delivered'))`)
+ .bind(demoFlag(env),id,new Date().toISOString()).run();
+ if(!result.meta.changes)fail('يمكن حذف الطلبات الملغاة أو المسلّمة فقط. حدّث القائمة.',409);
+ return json({ok:true});
+}
 if(path==='/api/admin/preparation'&&method==='POST')return prepareCopy(request,env);
 if(path==='/api/admin/settings'&&method==='GET')return json(await settingsInfo(env));if(path==='/api/admin/settings'&&method==='POST')return saveSettings(env,await body(request,410000));if(path==='/api/admin/orders'&&method==='GET'){
  // Keep both lines of the boundary cart even when the recent 500-row window bisects it.
  const groupedReady=await cartTablesReady(env);
- const recent='SELECT id FROM orders WHERE demo=? ORDER BY created_at DESC,id DESC LIMIT 500';
+ const archived=await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='order_archive'").first();
+ const visible=archived?' AND id NOT IN (SELECT order_id FROM order_archive)':'';
+ const recent='SELECT id FROM orders WHERE demo=?'+visible+' ORDER BY created_at DESC,id DESC LIMIT 500';
  const selected=groupedReady?`WITH recent AS (${recent}), selected AS (
   SELECT id FROM recent UNION SELECT peer.order_id FROM cart_order_items i
   JOIN recent r ON r.id=i.order_id JOIN cart_order_items peer ON peer.cart_id=i.cart_id
   JOIN orders o ON o.id=peer.order_id WHERE o.demo=?
  ) `:`WITH selected AS (${recent}) `;
  const selectionArgs=groupedReady?[demoFlag(env),demoFlag(env)]:[demoFlag(env)];
- const rows=await env.DB.prepare(selected+'SELECT (SELECT updated_at FROM payment_receipts WHERE order_id=orders.id) AS receipt_version,id,edition,name,phone,city,address,note,recipient,dedication,quantity,price,shipping,total,status,reference,created_at,updated_at,EXISTS(SELECT 1 FROM payment_receipts WHERE order_id=orders.id) AS has_receipt FROM orders WHERE id IN (SELECT id FROM selected) ORDER BY created_at DESC,id DESC').bind(...selectionArgs).all();const totals=await env.DB.prepare("SELECT COUNT(*) AS count,COALESCE(SUM(CASE WHEN status IN ('new','awaiting_transfer','transfer_submitted') THEN 1 ELSE 0 END),0) AS pending,COALESCE(SUM(CASE WHEN status='transfer_submitted' THEN 1 ELSE 0 END),0) AS transfers,COALESCE(SUM(CASE WHEN status='delivered' THEN total ELSE 0 END),0) AS delivered_total,COALESCE(SUM(CASE WHEN status='delivered' THEN 1 ELSE 0 END),0) AS delivered FROM orders WHERE demo=?").bind(demoFlag(env)).first();if(groupedReady){const grouped=await env.DB.prepare(selected+'SELECT i.order_id,i.cart_id,i.gifts,CASE WHEN c.request_hash LIKE \'full:%\' THEN (SELECT a.total FROM cart_order_items j JOIN orders a ON a.id=j.order_id WHERE j.cart_id=c.id AND a.edition=\'collector\') END AS full_transfer FROM cart_order_items i JOIN cart_orders c ON c.id=i.cart_id JOIN orders o ON o.id=i.order_id WHERE o.demo=? AND o.id IN (SELECT id FROM selected)').bind(...selectionArgs,demoFlag(env)).all();const map=new Map(grouped.results.map(r=>[r.order_id,r]));for(const row of rows.results){const item=map.get(row.id);if(item){Object.assign(row,lineView(row,item.full_transfer));row.cart_id=item.cart_id;row.copies=JSON.parse(item.gifts)}}if(await profile(env)){
+ const rows=await env.DB.prepare(selected+'SELECT (SELECT updated_at FROM payment_receipts WHERE order_id=orders.id) AS receipt_version,id,edition,name,phone,city,address,note,recipient,dedication,quantity,price,shipping,total,status,reference,created_at,updated_at,EXISTS(SELECT 1 FROM payment_receipts WHERE order_id=orders.id) AS has_receipt FROM orders WHERE id IN (SELECT id FROM selected) ORDER BY created_at DESC,id DESC').bind(...selectionArgs).all();const totals=await env.DB.prepare("SELECT COUNT(*) AS count,COALESCE(SUM(CASE WHEN status IN ('new','awaiting_transfer','transfer_submitted') THEN 1 ELSE 0 END),0) AS pending,COALESCE(SUM(CASE WHEN status='transfer_submitted' THEN 1 ELSE 0 END),0) AS transfers,COALESCE(SUM(CASE WHEN status='delivered' THEN total ELSE 0 END),0) AS delivered_total,COALESCE(SUM(CASE WHEN status='delivered' THEN 1 ELSE 0 END),0) AS delivered FROM orders WHERE demo=?"+visible).bind(demoFlag(env)).first();if(groupedReady){const grouped=await env.DB.prepare(selected+'SELECT i.order_id,i.cart_id,i.gifts,CASE WHEN c.request_hash LIKE \'full:%\' THEN (SELECT a.total FROM cart_order_items j JOIN orders a ON a.id=j.order_id WHERE j.cart_id=c.id AND a.edition=\'collector\') END AS full_transfer FROM cart_order_items i JOIN cart_orders c ON c.id=i.cart_id JOIN orders o ON o.id=i.order_id WHERE o.demo=? AND o.id IN (SELECT id FROM selected)').bind(...selectionArgs,demoFlag(env)).all();const map=new Map(grouped.results.map(r=>[r.order_id,r]));for(const row of rows.results){const item=map.get(row.id);if(item){Object.assign(row,lineView(row,item.full_transfer));row.cart_id=item.cart_id;row.copies=JSON.parse(item.gifts)}}if(await profile(env)){
  const prepared=await env.DB.prepare(selected+'SELECT p.order_id,p.position FROM copy_preparation p JOIN selected o ON o.id=p.order_id WHERE p.ready=1').bind(...selectionArgs).all();
  const marked=new Set(prepared.results.map(r=>r.order_id+':'+r.position));
  for(const row of rows.results)if(row.copies)row.prepared=row.copies.map((_,i)=>marked.has(row.id+':'+i));
 }
-const stats=await env.DB.prepare("SELECT COUNT(DISTINCT COALESCE(i.cart_id,o.id)) AS count,COUNT(DISTINCT CASE WHEN o.status IN ('new','awaiting_transfer','transfer_submitted') THEN COALESCE(i.cart_id,o.id) END) AS pending,COUNT(DISTINCT CASE WHEN o.status='transfer_submitted' THEN COALESCE(i.cart_id,o.id) END) AS transfers,COUNT(DISTINCT CASE WHEN o.status='delivered' THEN COALESCE(i.cart_id,o.id) END) AS delivered FROM orders o LEFT JOIN cart_order_items i ON o.id=i.order_id WHERE o.demo=?").bind(demoFlag(env)).first();Object.assign(totals,stats)}if(await reviewReady(env)){
+const stats=await env.DB.prepare("SELECT COUNT(DISTINCT COALESCE(i.cart_id,o.id)) AS count,COUNT(DISTINCT CASE WHEN o.status IN ('new','awaiting_transfer','transfer_submitted') THEN COALESCE(i.cart_id,o.id) END) AS pending,COUNT(DISTINCT CASE WHEN o.status='transfer_submitted' THEN COALESCE(i.cart_id,o.id) END) AS transfers,COUNT(DISTINCT CASE WHEN o.status='delivered' THEN COALESCE(i.cart_id,o.id) END) AS delivered FROM orders o LEFT JOIN cart_order_items i ON o.id=i.order_id WHERE o.demo=?"+visible.replace("AND id","AND o.id")).bind(demoFlag(env)).first();Object.assign(totals,stats)}if(await reviewReady(env)){
  const history=await env.DB.prepare(selected+'SELECT h.order_id,h.amount,h.decision,h.decided_at FROM transfer_reviews h JOIN selected o ON o.id=h.order_id ORDER BY h.sequence DESC').bind(...selectionArgs).all();
  const records=new Map(rows.results.map(o=>[o.id,o]));
  for(const h of history.results){const row=records.get(h.order_id);if(row)(row.reviews??=[]).push(h)}

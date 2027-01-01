@@ -82,31 +82,39 @@ function render(){
   }
   const open=el('button','التفاصيل','inspect');
   open.setAttribute('aria-label','تفاصيل طلب '+first.name+' '+id);
-  open.onclick=()=>{renderDetails(items);sheet.showModal();sheet.scrollTop=0;$('#dismiss').focus()};
-  const actions=el('div',null,'row-actions');actions.append(open,printer(id));cell('actions').append(actions);
+  open.onclick=()=>{renderDetails(items);present(sheet,open);sheet.scrollTop=0;$('#dismiss').focus()};
+  const actions=el('div',null,'row-actions');actions.append(open,printer(id),removeButton(items));open.dataset.key=id;cell('actions').append(actions);
  }
  list.append(table);
 }
 function renderDetails(items){
  const list=$('#sheet-body');list.replaceChildren();
  const strip=el('div',null,'overview');
- strip.append(info('إجمالي الطلب',money(items.reduce((v,o)=>v+o.total,0))),printer(items[0].cart_id||items[0].id));
- list.append(strip);
+ strip.append(info('إجمالي الطلب',money(items.reduce((v,o)=>v+o.total,0))),printer(items[0].cart_id||items[0].id),removeButton(items));
+ const who=items[0],customer=el('section',null,'recipient-info');
+ customer.append(el('h3',who.name),el('bdi',who.phone),el('p',who.address+'، '+who.city));
+ if(who.note)customer.append(el('p',who.note));
+ list.append(strip,customer);
  const filtered=[...items].sort((a,b)=>Number(b.edition==='collector')-Number(a.edition==='collector'));
-for(const o of filtered){const card=el('article',null,'order-card'),top=el('div',null,'order-top'),heading=el('div');heading.append(el('h3',o.name),el('bdi',o.id));if(o.cart_id)heading.append(el('span','طلب سلة واحد / '+o.cart_id,'order-date cart-admin-group'));const date=new Date(o.created_at);if(!Number.isNaN(date.valueOf()))heading.append(el('span',new Intl.DateTimeFormat('ar-MA',{dateStyle:'medium',timeStyle:'short'}).format(date),'order-date'));const badge=el('span',labels[o.status]||o.status,'badge');badge.dataset.status=o.status;top.append(heading,badge);const meta=el('div',null,'order-meta');meta.append(info('النسخة',editions[o.edition]),info('الهاتف',o.phone),info('المدينة',o.city),info('الكمية',String(o.quantity)),info('ثمن النسخة',money(o.price)),info('التوصيل لهذا الجزء',money(o.shipping)),info(o.full_transfer?'قيمة هذا الجزء':'المجموع',money(o.total)));const detail=el('details',null,'order-detail'),detailGrid=el('div',null,'order-detail-grid');detailGrid.append(info('لمن النسخة؟',o.recipient==='gift'?'هدية لشخص آخر':o.recipient==='self'?'لصاحب الطلب':'—'),info('اسم الإهداء',o.dedication||'—'),...(o.email?[info('البريد الإلكتروني',o.email),info('رسالة التأكيد',({preview:'معاينة فقط',waiting:'بانتظار اعتماد التحويل',unconfigured:'غير مهيأة',queued:'في الانتظار',sending:'قيد الإرسال',accepted:'قبلها مزود البريد',failed:'تعذر تأكيد الإرسال'})[o.email_state]||'—')]:[]),info('العنوان',o.address),info('طريقة الدفع',o.full_transfer?'تحويل كامل السلة · '+money(o.full_transfer):o.edition==='classic'?'عند الاستلام':'تحويل بنكي'),info('مرجع التحويل',o.reference),info('ملاحظة',o.note));if(Array.isArray(o.copies)){const copies=el('div',null,'cart-admin-copies');copies.append(el('strong','الإهداء لكل نسخة'));o.copies.forEach((item,i)=>copies.append(preparation(o,i,item)));detailGrid.append(copies)}detail.append(el('summary','تفاصيل التوصيل والدفع'),detailGrid);card.append(top,meta,detail);if(o.full_transfer)card.append(el('p','تحويل واحد للسلة كاملة: '+money(o.full_transfer)+' · لا تحصيل عند التسليم.','subnote'));
+for(const o of filtered){const card=el('article',null,'order-card'),top=el('div',null,'order-top'),heading=el('div');heading.append(el('h3',editions[o.edition]+' × '+o.quantity),el('bdi',o.id));if(o.cart_id)heading.append(el('span','طلب سلة واحد / '+o.cart_id,'order-date cart-admin-group'));const date=new Date(o.created_at);if(!Number.isNaN(date.valueOf()))heading.append(el('span',new Intl.DateTimeFormat('ar-MA',{dateStyle:'medium',timeStyle:'short'}).format(date),'order-date'));const badge=el('span',labels[o.status]||o.status,'badge');badge.dataset.status=o.status;top.append(heading,badge);const meta=el('div',null,'order-meta');meta.append(info('النسخة',editions[o.edition]),info('الكمية',String(o.quantity)),info('ثمن النسخة',money(o.price)),info('التوصيل لهذا الجزء',money(o.shipping)),info(o.full_transfer?'قيمة هذا الجزء':'المجموع',money(o.total)));const detail=el('details',null,'order-detail'),detailGrid=el('div',null,'order-detail-grid');detailGrid.append(info('لمن النسخة؟',o.recipient==='gift'?'هدية لشخص آخر':o.recipient==='self'?'لصاحب الطلب':'—'),info('اسم الإهداء',o.dedication||'—'),...(o.email?[info('البريد الإلكتروني',o.email),info('رسالة التأكيد',({preview:'معاينة فقط',waiting:'بانتظار اعتماد التحويل',unconfigured:'غير مهيأة',queued:'في الانتظار',sending:'قيد الإرسال',accepted:'قبلها مزود البريد',failed:'تعذر تأكيد الإرسال'})[o.email_state]||'—')]:[]),info('طريقة الدفع',o.full_transfer?'تحويل كامل السلة · '+money(o.full_transfer):o.edition==='classic'?'عند الاستلام':'تحويل بنكي'),info('مرجع التحويل',o.reference));if(Array.isArray(o.copies)){const copies=el('div',null,'cart-admin-copies');copies.append(el('strong','الإهداء لكل نسخة'));o.copies.forEach((item,i)=>copies.append(preparation(o,i,item)));detailGrid.append(copies)}detail.open=false;detail.append(el('summary','تفاصيل التوصيل والدفع'),detailGrid);card.append(top,meta,detail);if(o.full_transfer)card.append(el('p','تحويل واحد للسلة كاملة: '+money(o.full_transfer)+' · لا تحصيل عند التسليم.','subnote'));
 paymentReview(o,card);
 if(o.full_transfer&&o.edition==='classic'){
  card.append(el('p','تُدار هذه النسخ مع نسخة الكاتب في السلة نفسها.','subnote'));list.append(card);continue;
 }
-const choices=(allowed[o.status]||[]).filter(v=>!(o.edition==='collector'&&v==='confirmed'&&!o.has_receipt));if(choices.length){const bottom=el('div',null,'order-bottom');const label=el('label','تغيير الحالة'),select=el('select');if(o.status==='transfer_submitted')select.add(new Option('اختر قرار المراجعة','',true,true));
-for(const v of choices){const option=el('option',o.status==='transfer_submitted'?({confirmed:reviewLabels.accepted,awaiting_transfer:reviewLabels.resubmit,cancelled:reviewLabels.rejected}[v]):labels[v]);option.value=v;select.append(option)}label.append(select);const b=el('button','حفظ الحالة','button primary');b.type='button';b.addEventListener('click',async()=>{const state=select.value;if(!state)return;let verified_amount;
+const choices=(allowed[o.status]||[]).filter(v=>!(o.edition==='collector'&&v==='confirmed'&&!o.has_receipt));if(choices.length){const bottom=el('div',null,'order-bottom');for(const state of choices){
+ const title=o.status==='transfer_submitted'?({confirmed:reviewLabels.accepted,awaiting_transfer:reviewLabels.resubmit,cancelled:reviewLabels.rejected}[state]):({confirmed:'تأكيد الطلب',cancelled:'إلغاء الطلب',shipped:'تأكيد الشحن',delivered:'تأكيد التسليم'}[state]||labels[state]);
+ const b=el('button',title,state==='cancelled'?'danger':'button primary');b.type='button';b.dataset.state=state;
+ b.onclick=async()=>{
+ if(busy)return;
+ if(o.edition==='classic'&&state!=='cancelled'&&!confirm('هل تريد تنفيذ «'+title+'»؟'))return;
+ let verified_amount;
 if(o.edition==='collector'&&state==='confirmed'){
  const value=prompt('أدخل المبلغ المستلم فعليًا بالدرهم لتأكيد التحويل.');
  if(value===null)return;
  verified_amount=Math.round(Number(value.trim().replace(',','.'))*100);
  if(!/^\d+(?:[.,]\d{1,2})?$/.test(value.trim())||verified_amount!==(o.full_transfer??o.total)){$('#sheet-error').textContent='المبلغ لا يطابق مبلغ التحويل المطلوب.';return}
 }
-if(o.edition==='collector'&&state==='confirmed'&&!confirm('هل تحققت من وصول التحويل البنكي الفعلي قبل تأكيد الطلب؟'))return;if(state==='cancelled'&&!confirm('هل تريد إلغاء هذا الطلب؟'))return;b.disabled=true;try{await api('status','POST',{id:o.id,status:state,verified_amount,receipt_version:o.receipt_version});await loadOrders()}catch(e){$('#sheet-error').textContent=e.message}finally{b.disabled=false}});bottom.append(label,b);if(o.edition==='collector'&&['awaiting_transfer','transfer_submitted'].includes(o.status))bottom.append(el('p','لا تؤكد الشحن إلا بعد التحقق من وصول التحويل البنكي.','subnote'));card.append(bottom)}list.append(card)}}
+if(o.edition==='collector'&&state==='confirmed'&&!confirm('هل تحققت من وصول التحويل البنكي الفعلي قبل تأكيد الطلب؟'))return;if(state==='cancelled'&&!confirm('هل تريد إلغاء هذا الطلب؟'))return;busy=true;b.disabled=true;try{await api('status','POST',{id:o.id,status:state,verified_amount,receipt_version:o.receipt_version});notify('تم تحديث حالة الطلب');await loadOrders()}catch(e){notify(e.message);$('#sheet-error').textContent=e.message}finally{busy=false;b.disabled=false}};bottom.append(b)}if(o.edition==='collector'&&['awaiting_transfer','transfer_submitted'].includes(o.status))bottom.append(el('p','لا تؤكد الشحن إلا بعد التحقق من وصول التحويل البنكي.','subnote'));if(o.status==='transfer_submitted')card.append(bottom);else card.insertBefore(bottom,detail)}list.append(card)}}
 async function loadOrders(){const data=await api('orders');$('#orders-error').textContent='';if(sheet.open)sheet.close();rows=data.orders;allowed=data.allowed;totals=data.totals||null;inventory=data.inventory||inventory;const f=$('#settings-form');for(const [edition,key] of [['classic','classic_stock'],['collector','collector_stock']]){const field=f.elements[key],value=field.value===''?null:Number(field.value);if(value===stockSnapshot[key]){stockSnapshot[key]=inventory[edition];field.value=inventory[edition]??''}}renderStats();render()}
 for(const [key,label] of Object.entries(labels)){const o=el('option',label);o.value=key;$('#status-filter').append(o)}
 $('#search').addEventListener('input',render);$('#status-filter').addEventListener('change',render);$('#edition-filter').addEventListener('change',render);
@@ -246,31 +254,93 @@ function paymentReview(o,card){
 const ticket=$('#ticket'),slip=$('#slip'),printNow=$('#print-now');
 let generation=0;
 function printer(id){
- const button=el('button','طباعة التذكرة','printer');
+ const button=el('button','طباعة الملصق','printer');
  button.type='button';
- button.innerHTML='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9V3h12v6M6 18H2V9h20v9h-4M6 14h12v8H6zM17 11.5h2"/></svg>طباعة التذكرة';
- button.setAttribute('aria-label','طباعة التذكرة '+id);
+ button.innerHTML='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9V3h12v6M6 18H2V9h20v9h-4M6 14h12v8H6zM17 11.5h2"/></svg>طباعة الملصق';
+ button.setAttribute('aria-label','طباعة الملصق '+id);
  button.onclick=async()=>{
   const seq=++generation;
   slip.replaceChildren();printNow.disabled=true;
   const msg=$('#ticket-msg');msg.textContent='جارٍ تحديث بيانات الطلب…';
-  ticket.showModal();ticket.scrollTop=0;
+  present(ticket,button);ticket.scrollTop=0;
   try{
    const data=await api('orders');
    if(!ticket.open||seq!==generation)return;
    const items=data.orders.filter(o=>(o.cart_id||o.id)===id);
    if(!items.length)throw Error();
-   slip.append(el('h2','الكاتب عماد لعباس'),el('p','تذكرة الطلب'));
+   const head=el('header');const brand=el('div');brand.dir='ltr';
+   brand.append(el('strong','IMAD LAABAS'),el('small','SHIPPING LABEL'));head.append(brand,el('h2','ملصق الشحن'));slip.append(head);
    for(const [key,value,cls] of ticketRows(items,editions,labels,money)){
     const row=info(key,value);row.className=cls||'';slip.append(row);
    }
-   msg.textContent='';printNow.disabled=false;
+   slip.classList.toggle('dense',items[0].address.length+items[0].name.length+items[0].city.length>200);msg.textContent='';printNow.disabled=false;
   }catch{if(seq===generation)msg.textContent='تعذر تحديث الطلب. أغلق المعاينة وأعد المحاولة.'}
  };
  return button;
 }
-$('#paper').onchange=()=>slip.dataset.size=$('#paper').value;
+$('#paper').onchange=()=>{slip.dataset.size=$('#paper').value;ticket.dataset.size=slip.dataset.size};
 $('#paper').onchange();
 $('#ticket-close').onclick=()=>ticket.close();
 ticket.onclose=()=>{if(!ticket.open){generation++;slip.replaceChildren();printNow.disabled=true}};
 printNow.onclick=()=>{if(ticket.open&&!printNow.disabled)window.print()};
+
+let busy=false,timer;
+function notify(text){
+ const bar=$('#notice');bar.textContent=text;clearTimeout(timer);
+ timer=setTimeout(()=>bar.textContent='',4000);
+}
+const ask=$('#question');
+function removeButton(items){
+ const button=el('button','حذف','danger remove');
+ button.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>');
+ button.onclick=()=>{
+  if(busy)return;
+  const eligible=items.every(o=>['cancelled','delivered'].includes(o.status));
+  $('#ask-title').textContent=eligible?'حذف الطلب من السجل؟':'لا يمكن حذف طلب نشط';
+  $('#ask-text').textContent=eligible?'سيُحذف طلب '+items[0].name+' من القائمة مع حفظ سجل المراجعة والإثبات. لن يتغير المخزون.':'يجب إلغاء الطلب أو إتمام تسليمه أولاً. الحذف لا يلغي الطلب.';
+  $('#no').textContent=eligible?'لا، رجوع':'رجوع';
+  $('#yes').hidden=!eligible;
+  present(ask,button);$('#no').focus();
+  $('#yes').onclick=async()=>{
+   if(!eligible||busy)return;
+   busy=true;$('#yes').disabled=true;
+   try{
+    await api('archive','POST',{id:items[0].cart_id||items[0].id});
+    ask.close();notify('حُذف الطلب من السجل');
+    await loadOrders();
+   }catch(e){if(ask.open)$('#ask-text').textContent=e.message;else notify(e.message)}
+   finally{busy=false;$('#yes').disabled=false}
+  };
+ };
+ return button;
+}
+$('#no').onclick=()=>ask.close();
+const stack=[];
+function present(dialog,trigger){
+ const entry={dialog,trigger,y:scrollY,token:crypto.randomUUID()};
+ stack.push(entry);history.pushState({modal:entry.token},'');dialog.showModal();
+}
+function restore(entry){
+ window.scrollTo({top:entry.y,behavior:'instant'});
+ const target=entry.trigger.isConnected?entry.trigger:$$('.inspect').find(x=>x.dataset.key===entry.trigger.dataset.key)||$('#refresh');
+ target.focus({preventScroll:true});
+}
+window.addEventListener('popstate',()=>{
+ const entry=stack.at(-1);
+ if(entry&&history.state?.modal!==entry.token){
+  stack.pop();entry.dialog.close();restore(entry);
+ }else if(!entry&&history.state?.modal)history.replaceState(null,'');
+});
+for(const d of [sheet,ticket,ask]){
+ d.addEventListener('close',()=>{
+  const i=stack.findIndex(e=>e.dialog===d);
+  if(i<0||d.open)return;
+  const [entry]=stack.splice(i,1);
+  if(history.state?.modal===entry.token)history.back();
+  restore(entry);
+ });
+ let outside=false;
+ const beyond=e=>{const r=d.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
+ d.addEventListener('pointerdown',e=>outside=beyond(e));
+ d.addEventListener('click',e=>{if(outside&&beyond(e)&&!busy&&![...d.querySelectorAll('input[type=file]')].some(i=>i.files.length))d.close();outside=false});
+}
